@@ -1,0 +1,820 @@
+openapi: 3.0.3
+info:
+  title: Freelancer Invoicing System API
+  version: 1.0.0
+  description: >
+    API for a freelancer invoicing system. Freelancers create clients, projects and
+    invoices, then send invoices to clients who pay online by card (Stripe) or crypto
+    (Coinbase Commerce). Payments arrive via signed provider webhooks and are applied to
+    the **project** — never to an individual invoice. An invoice has only two statuses,
+    `created` and `sent`; it is never "paid". Each project is a credit-card-style ledger
+    of its sent invoices (charges) and payments (credits) with a balance =
+    Σ(sent invoice totals) − Σ(payments).
+
+
+    **Auth.** Freelancer management/list endpoints require a *freelancer* API key in the
+    `x-api-key` header, scoping results to that freelancer. The client pay page is public:
+    `POST /create-freelancer`, `POST /checkout`, and `GET /get-pay-summary/{id}` require no
+    key. A *client* key is minted on client creation and is required by the **client-portal**
+    endpoints (`GET /get-projects-for-client`, `GET /get-project-for-client/{id}`), which
+    return only that client's own projects. Webhook endpoints are verified by the provider's
+    signature header.
+
+
+    **CORS.** The SPA is served from `https://rain-spiro-demo.click` and calls this API at
+    `https://api.rain-spiro-demo.click` — a different origin — so the API enables CORS for the
+    SPA origin: allowed methods `GET, POST, OPTIONS`; allowed request headers `x-api-key` and
+    `Content-Type`; credentials off (the key is a header, not a cookie). Preflight `OPTIONS`
+    requests carry no `x-api-key` and are answered before the api-key guard runs, so they are
+    never rejected as unauthorized.
+servers:
+  - url: https://api.rain-spiro-demo.click/v1
+    description: Production (custom-domain base path maps to the API Gateway stage)
+
+tags:
+  - name: Freelancers
+  - name: Clients
+  - name: Projects
+  - name: Invoices
+  - name: Payments
+  - name: Client Portal
+  - name: Webhooks
+
+security:
+  - ApiKeyAuth: []
+
+paths:
+  /create-freelancer:
+    post:
+      tags: [Freelancers]
+      operationId: createFreelancer
+      summary: Create a freelancer (returns a one-time API key)
+      description: >-
+        Public — anyone may create a freelancer (no auth). The freelancer's API key
+        is returned once, at creation time, and never again.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateFreelancerRequest' }
+      responses:
+        '201':
+          description: Freelancer created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CreateFreelancerResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /create-client:
+    post:
+      tags: [Clients]
+      operationId: createClient
+      summary: Create a client (returns a one-time API key)
+      description: The client's API key is returned once, at creation time, and never again.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateClientRequest' }
+      responses:
+        '201':
+          description: Client created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CreateClientResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /get-clients:
+    get:
+      tags: [Clients]
+      operationId: listClients
+      summary: List clients for the calling freelancer
+      description: >
+        Requires the **freelancer** API key; returns every client belonging to that
+        freelancer (without the one-time API key, which is shown only at creation).
+      responses:
+        '200':
+          description: Clients
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Client' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /create-project:
+    post:
+      tags: [Projects]
+      operationId: createProject
+      summary: Create a project for a client
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateProjectRequest' }
+      responses:
+        '201':
+          description: Project created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Project' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /get-projects:
+    get:
+      tags: [Projects]
+      operationId: listProjects
+      summary: List projects for the calling freelancer (optionally filtered by client)
+      parameters: [ { $ref: '#/components/parameters/ClientIdQuery' } ]
+      responses:
+        '200':
+          description: Projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Project' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /get-project/{id}:
+    get:
+      tags: [Projects]
+      operationId: getProject
+      summary: Get one of the calling freelancer's projects with its balance and transaction ledger
+      description: >
+        Requires the **freelancer** API key and is scoped to the calling freelancer (404 if the
+        project belongs to someone else). Returns the project, its computed balance, and a
+        chronological ledger of its sent invoices (charges) and payments (credits) — the
+        credit-card-style statement shown in the freelancer dashboard.
+      parameters: [ { $ref: '#/components/parameters/IdPath' } ]
+      responses:
+        '200':
+          description: Project detail
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProjectDetail' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /get-pay-summary/{id}:
+    get:
+      tags: [Projects]
+      operationId: getPaySummary
+      security: []
+      summary: Public pay-page summary — project name and amount owed only
+      description: >
+        Public (no key) — the read behind the client pay page. Returns **only** the project
+        name and the outstanding balance (amount owed), deliberately not the full ledger,
+        invoices, client/freelancer ids, or description. Enough to display the page and drive
+        `/checkout`; nothing more is exposed to anyone holding the project UUID.
+      parameters: [ { $ref: '#/components/parameters/IdPath' } ]
+      responses:
+        '200':
+          description: Pay-page summary
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProjectPaySummary' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /get-projects-for-client:
+    get:
+      tags: [Client Portal]
+      operationId: listProjectsForClient
+      summary: List the calling client's projects (id + name)
+      description: >
+        Client-portal endpoint. Requires the **client** API key in `x-api-key`; returns the
+        id and name of every project belonging to that client. The client "connects" with its
+        key (mirrors the freelancer flow).
+      responses:
+        '200':
+          description: Project summaries
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ProjectSummary' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /get-project-for-client/{id}:
+    get:
+      tags: [Client Portal]
+      operationId: getProjectForClient
+      summary: Get one of the calling client's projects with full invoices and payments
+      description: >
+        Client-portal endpoint. Requires the **client** API key in `x-api-key` and verifies the
+        project belongs to that client (otherwise 404). Returns the project plus its full list of
+        invoices (with line items and computed totals) and payments.
+      parameters: [ { $ref: '#/components/parameters/IdPath' } ]
+      responses:
+        '200':
+          description: Client project detail
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClientProjectDetail' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /get-payments:
+    get:
+      tags: [Payments]
+      operationId: listPayments
+      summary: List payments for the calling freelancer (optionally filtered by client or project)
+      parameters:
+        - { $ref: '#/components/parameters/ClientIdQuery' }
+        - { $ref: '#/components/parameters/ProjectIdQuery' }
+      responses:
+        '200':
+          description: Payments
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Payment' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /create-invoice:
+    post:
+      tags: [Invoices]
+      operationId: createInvoice
+      summary: Create an invoice under a project
+      description: Creates an invoice in `created` status.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateInvoiceRequest' }
+      responses:
+        '201':
+          description: Invoice created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Invoice' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /get-invoices:
+    get:
+      tags: [Invoices]
+      operationId: listInvoices
+      summary: List invoices for the calling freelancer (optionally filtered by client and/or project)
+      parameters:
+        - { $ref: '#/components/parameters/ClientIdQuery' }
+        - { $ref: '#/components/parameters/ProjectIdQuery' }
+      responses:
+        '200':
+          description: Invoices
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Invoice' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /get-invoice/{id}:
+    get:
+      tags: [Invoices]
+      operationId: getInvoice
+      summary: Get an invoice with its current status and computed total
+      parameters: [ { $ref: '#/components/parameters/IdPath' } ]
+      responses:
+        '200':
+          description: Invoice
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Invoice' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /send-invoice:
+    post:
+      tags: [Invoices]
+      operationId: sendInvoice
+      summary: Send an invoice to the client by email
+      description: >
+        Emails the client a link to the hosted pay page and transitions the invoice to
+        `sent`. The target invoice is given in
+        the request body.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SendInvoiceRequest' }
+      responses:
+        '200':
+          description: Invoice sent
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Invoice' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+
+  /update-invoice:
+    post:
+      tags: [Invoices]
+      operationId: updateInvoice
+      summary: Update an invoice's editable fields
+      description: >
+        Updates an invoice's invoice date, line items, and/or tax rate. Allowed at any
+        time — including after the invoice is `sent` and even after payments have been
+        recorded against the project. If the invoice is already `sent`, updating it
+        automatically re-sends the corrected invoice email to the client.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateInvoiceRequest' }
+      responses:
+        '200':
+          description: Invoice updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Invoice' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /checkout:
+    post:
+      tags: [Payments]
+      operationId: createCheckout
+      security: []
+      summary: Create a hosted checkout for a project (client pay page)
+      description: >
+        Lazily creates a Stripe Checkout Session (card) or Coinbase Commerce charge
+        (crypto) for the **project's current outstanding balance**, with `project_id`
+        attached as provider metadata, and returns the hosted-checkout URL. Public — no
+        api-key. Requires the project's outstanding balance to be > 0.
+
+        The server sets the provider's success/return URL to a **static confirmation page**
+        (`https://rain-spiro-demo.click/pay/complete`) that simply shows a "payment received —
+        you may now close this page" message: there is **no redirect back into the app and no
+        balance refresh**. The cancel URL returns to the project's pay page. The payment is
+        recorded asynchronously by the provider webhook (the source of truth), never by the
+        return to this page.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CheckoutRequest' }
+      responses:
+        '200':
+          description: Checkout created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CheckoutResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /webhooks/stripe:
+    post:
+      tags: [Webhooks]
+      operationId: stripeWebhook
+      summary: Stripe payment webhook (signature-verified)
+      description: >
+        Receives Stripe events (e.g. `checkout.session.completed`). Verified via the
+        `Stripe-Signature` header; idempotent on the event id. Not api-key protected.
+      security:
+        - StripeSignature: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProviderWebhookEvent' }
+      responses:
+        '200':
+          description: Acknowledged
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WebhookAck' }
+        '400':
+          description: Missing or invalid signature
+
+  /webhooks/coinbase:
+    post:
+      tags: [Webhooks]
+      operationId: coinbaseWebhook
+      summary: Coinbase Commerce payment webhook (signature-verified)
+      description: >
+        Receives Coinbase Commerce events (e.g. `charge:confirmed`). Verified via the
+        `X-CC-Webhook-Signature` header; idempotent on the event id. Not api-key protected.
+      security:
+        - CoinbaseSignature: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProviderWebhookEvent' }
+      responses:
+        '200':
+          description: Acknowledged
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WebhookAck' }
+        '400':
+          description: Missing or invalid signature
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+      description: >-
+        API key in the `x-api-key` header. A *freelancer* key for management/list endpoints
+        (scoped to that freelancer); a *client* key for the client-portal endpoints (scoped to
+        that client).
+    StripeSignature:
+      type: apiKey
+      in: header
+      name: Stripe-Signature
+    CoinbaseSignature:
+      type: apiKey
+      in: header
+      name: X-CC-Webhook-Signature
+
+  parameters:
+    IdPath:
+      name: id
+      in: path
+      required: true
+      description: Resource UUID (path parameters appear only at the end of the path).
+      schema: { type: string, format: uuid }
+    ClientIdQuery:
+      name: clientId
+      in: query
+      required: false
+      description: Filter results to this client (must belong to the calling freelancer).
+      schema: { type: string, format: uuid }
+    ProjectIdQuery:
+      name: projectId
+      in: query
+      required: false
+      description: Filter results to this project (must belong to the calling freelancer).
+      schema: { type: string, format: uuid }
+
+  responses:
+    ValidationError:
+      description: Request failed schema validation.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: Missing or invalid API key.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Resource not found (or not owned by the caller).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: Conflict — a duplicate email on create (freelancer or client email already in use).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    UnprocessableEntity:
+      description: >-
+        The request is well-formed but cannot be processed given the resource's current state —
+        e.g. sending an invoice that is not in `created` status.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    Money:
+      type: number
+      format: double
+      minimum: 0
+      description: Decimal amount with 2 fractional digits.
+      example: 150.00
+
+    InvoiceStatus:
+      type: string
+      description: Delivery status only — never reflects payment.
+      enum: [created, sent]
+
+    PaymentProvider:
+      type: string
+      enum: [stripe, coinbase]
+
+    PaymentMethod:
+      type: string
+      enum: [card, crypto]
+
+    Error:
+      type: object
+      properties:
+        statusCode: { type: integer, example: 409 }
+        error: { type: string, example: Conflict }
+        message:
+          oneOf:
+            - { type: string }
+            - { type: array, items: { type: string } }
+          example: Email already in use.
+      required: [statusCode, message]
+
+    Freelancer:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string, format: email }
+        createdAt: { type: string, format: date-time }
+      required: [id, name, email, createdAt]
+
+    CreateFreelancerRequest:
+      type: object
+      properties:
+        name: { type: string, minLength: 1 }
+        email: { type: string, format: email }
+      required: [name, email]
+
+    CreateFreelancerResponse:
+      allOf:
+        - $ref: '#/components/schemas/Freelancer'
+        - type: object
+          properties:
+            apiKey:
+              type: string
+              description: One-time freelancer API key. Shown only at creation; store it now.
+          required: [apiKey]
+
+    Client:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        freelancerId: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string, format: email }
+        createdAt: { type: string, format: date-time }
+      required: [id, freelancerId, name, email, createdAt]
+
+    CreateClientRequest:
+      type: object
+      properties:
+        name: { type: string, minLength: 1 }
+        email: { type: string, format: email }
+      required: [name, email]
+
+    CreateClientResponse:
+      allOf:
+        - $ref: '#/components/schemas/Client'
+        - type: object
+          properties:
+            apiKey:
+              type: string
+              description: One-time client API key. Shown only at creation; store it now.
+          required: [apiKey]
+
+    Project:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        freelancerId: { type: string, format: uuid }
+        clientId: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string }
+        dateStarted: { type: string, format: date, description: 'When work on the project began (display only).' }
+        estimatedAmount: { $ref: '#/components/schemas/Money' }
+        notToExceedAmount: { $ref: '#/components/schemas/Money' }
+        balance:
+          type: number
+          format: double
+          readOnly: true
+          description: >
+            Computed balance = Σ(sent invoice totals) − Σ(payments). Positive =
+            owed by client; negative = client credit. Never stored.
+          example: 450.00
+        createdAt: { type: string, format: date-time }
+      required: [id, freelancerId, clientId, name, balance, createdAt]
+
+    LedgerEntry:
+      type: object
+      description: One line in the project's credit-card-style statement.
+      properties:
+        type:
+          type: string
+          enum: [invoice, payment]
+        refId:
+          type: string
+          format: uuid
+          description: The invoice id (for `invoice` entries) or payment id (for `payment` entries).
+        date:
+          type: string
+          format: date
+          description: Invoice date for invoices; received date for payments.
+        description: { type: string }
+        amount:
+          type: number
+          format: double
+          description: Charge (positive, for a sent invoice) or credit (negative, for a payment).
+          example: 975.00
+      required: [type, refId, date, amount]
+
+    ProjectDetail:
+      allOf:
+        - $ref: '#/components/schemas/Project'
+        - type: object
+          properties:
+            transactions:
+              type: array
+              description: >
+                Chronological ledger of the project's sent invoices and payments — the
+                credit-card-style statement. Only the single project balance is reported (no per-line balance).
+                Sorted ascending by `date`; when an invoice and a payment share the same date the invoice
+                comes first, with further ties broken by underlying timestamp then id (deterministic, display only).
+              items: { $ref: '#/components/schemas/LedgerEntry' }
+          required: [transactions]
+
+    ProjectSummary:
+      type: object
+      description: Minimal project projection for the client-portal list.
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+      required: [id, name]
+
+    ProjectPaySummary:
+      type: object
+      description: Minimal public projection behind the pay page — name and amount owed only.
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        amountOwed:
+          type: number
+          format: double
+          readOnly: true
+          description: >
+            Outstanding balance = Σ(sent invoice totals) − Σ(payments). Positive = owed by the
+            client; negative = client credit. Computed, never stored.
+          example: 450.00
+      required: [id, name, amountOwed]
+
+    ClientProjectDetail:
+      allOf:
+        - $ref: '#/components/schemas/Project'
+        - type: object
+          properties:
+            invoices:
+              type: array
+              description: Every invoice under this project (with line items and computed totals).
+              items: { $ref: '#/components/schemas/Invoice' }
+            payments:
+              type: array
+              description: Every payment applied to this project.
+              items: { $ref: '#/components/schemas/Payment' }
+          required: [invoices, payments]
+
+    CreateProjectRequest:
+      type: object
+      properties:
+        clientId: { type: string, format: uuid }
+        name: { type: string, minLength: 1 }
+        description: { type: string }
+        dateStarted: { type: string, format: date, description: 'When work on the project began (display only).' }
+        estimatedAmount: { $ref: '#/components/schemas/Money' }
+        notToExceedAmount: { $ref: '#/components/schemas/Money' }
+      required: [clientId, name]
+
+    LineItem:
+      type: object
+      properties:
+        date: { type: string, format: date }
+        description: { type: string, minLength: 1 }
+        hours: { type: number, format: double, minimum: 0, example: 6.5 }
+        rate: { $ref: '#/components/schemas/Money' }
+      required: [date, description, hours, rate]
+
+    Invoice:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        freelancerId: { type: string, format: uuid }
+        projectId: { type: string, format: uuid }
+        clientId: { type: string, format: uuid }
+        invoiceDate: { type: string, format: date }
+        lineItems:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/LineItem' }
+        taxRate:
+          type: number
+          format: double
+          minimum: 0
+          default: 0
+          description: Applied to the pre-tax subtotal (e.g. 0.0825). Defaults to 0.
+          example: 0.0825
+        status: { $ref: '#/components/schemas/InvoiceStatus' }
+        subtotal:
+          allOf: [ { $ref: '#/components/schemas/Money' } ]
+          readOnly: true
+          description: Computed Σ(hours × rate) over line items.
+        total:
+          allOf: [ { $ref: '#/components/schemas/Money' } ]
+          readOnly: true
+          description: Computed subtotal × (1 + taxRate).
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+      required:
+        [id, freelancerId, projectId, clientId, invoiceDate, lineItems, status, createdAt, updatedAt]
+
+    CreateInvoiceRequest:
+      type: object
+      properties:
+        projectId: { type: string, format: uuid }
+        invoiceDate: { type: string, format: date }
+        lineItems:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/LineItem' }
+        taxRate: { type: number, format: double, minimum: 0, default: 0, example: 0.0825 }
+      required: [projectId, invoiceDate, lineItems]
+
+    Payment:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        projectId:
+          type: string
+          format: uuid
+          description: The project this payment is applied to (reduces its balance).
+        provider: { $ref: '#/components/schemas/PaymentProvider' }
+        method: { $ref: '#/components/schemas/PaymentMethod' }
+        amount: { $ref: '#/components/schemas/Money' }
+        currency: { type: string, example: USD }
+        providerEventId:
+          type: string
+          description: Unique provider event id used for idempotent ingest.
+        txHash:
+          type: string
+          nullable: true
+          description: On-chain reference (crypto only).
+        receivedAt: { type: string, format: date-time }
+      required: [id, projectId, provider, method, amount, currency, providerEventId, receivedAt]
+
+    SendInvoiceRequest:
+      type: object
+      properties:
+        invoiceId:
+          type: string
+          format: uuid
+          description: The invoice to send. Must be in `created` status.
+      required: [invoiceId]
+
+    UpdateInvoiceRequest:
+      type: object
+      description: >
+        Edit an invoice at any status (including after `sent` and after payments). At
+        least one editable field must be supplied alongside invoiceId.
+      properties:
+        invoiceId: { type: string, format: uuid }
+        invoiceDate: { type: string, format: date }
+        lineItems:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/LineItem' }
+        taxRate: { type: number, format: double, minimum: 0, default: 0, example: 0.0825 }
+      required: [invoiceId]
+
+    CheckoutRequest:
+      type: object
+      properties:
+        projectId:
+          type: string
+          format: uuid
+          description: The project to pay; its current outstanding balance is charged (attached as provider metadata).
+        method: { $ref: '#/components/schemas/PaymentMethod' }
+      required: [projectId, method]
+
+    CheckoutResponse:
+      type: object
+      properties:
+        provider: { $ref: '#/components/schemas/PaymentProvider' }
+        checkoutUrl:
+          type: string
+          format: uri
+          description: Hosted checkout URL to redirect the client to.
+      required: [provider, checkoutUrl]
+
+    ProviderWebhookEvent:
+      type: object
+      description: >
+        Provider-defined event envelope (Stripe Event or Coinbase Commerce event).
+        Treated as opaque here; the body is validated by signature, not by schema.
+      additionalProperties: true
+
+    WebhookAck:
+      type: object
+      properties:
+        received: { type: boolean, example: true }
+      required: [received]
