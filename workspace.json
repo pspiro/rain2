@@ -1,0 +1,1429 @@
+{
+  "configuration" : { },
+  "description" : "C4 model for an invoicing system where freelancers send invoices and clients pay by card or crypto.",
+  "documentation" : { },
+  "id" : 1,
+  "lastModifiedAgent" : "structurizr-ui",
+  "lastModifiedDate" : "2026-05-31T20:22:55Z",
+  "model" : {
+    "deploymentNodes" : [ {
+      "description" : "DNS for rain-spiro-demo.click",
+      "environment" : "Production",
+      "id" : "78",
+      "infrastructureNodes" : [ {
+        "description" : "apex A -> Lightsail static IP; api ALIAS -> API Gateway custom domain",
+        "environment" : "Production",
+        "id" : "79",
+        "name" : "DNS records",
+        "properties" : {
+          "structurizr.dsl.identifier" : "a037575c-2986-4799-bce7-c7b2c39d4713"
+        },
+        "tags" : "Element,Infrastructure Node"
+      } ],
+      "instances" : "1",
+      "name" : "Amazon Route 53",
+      "properties" : {
+        "structurizr.dsl.identifier" : "8813c962-c669-4a4d-81e8-8278182b6442"
+      },
+      "tags" : "Element,Deployment Node",
+      "technology" : "AWS"
+    }, {
+      "description" : "nginx serving the static React bundle; TLS via Let's Encrypt; reached at rain-spiro-demo.click",
+      "environment" : "Production",
+      "id" : "80",
+      "instances" : "1",
+      "name" : "Amazon Lightsail",
+      "properties" : {
+        "structurizr.dsl.identifier" : "6481e3f5-e98a-4aeb-ab70-4e5376482661"
+      },
+      "softwareSystemInstances" : [ {
+        "deploymentGroups" : [ "Default" ],
+        "environment" : "Production",
+        "id" : "81",
+        "instanceId" : 1,
+        "properties" : {
+          "structurizr.dsl.identifier" : "07e43412-8cad-4e12-8efc-d8320f3808cc"
+        },
+        "relationships" : [ {
+          "description" : "Makes API calls to (cross-origin; allowed via CORS)",
+          "destinationId" : "85",
+          "id" : "86",
+          "linkedRelationshipId" : "41",
+          "sourceId" : "81",
+          "technology" : "JSON/HTTPS, x-api-key, CORS"
+        } ],
+        "softwareSystemId" : "7",
+        "tags" : "Software System Instance"
+      } ],
+      "tags" : "Element,Deployment Node",
+      "technology" : "AWS"
+    }, {
+      "children" : [ {
+        "children" : [ {
+          "containerInstances" : [ {
+            "containerId" : "9",
+            "deploymentGroups" : [ "Default" ],
+            "environment" : "Production",
+            "id" : "85",
+            "instanceId" : 1,
+            "properties" : {
+              "structurizr.dsl.identifier" : "58905256-583f-4198-be6f-0c57fca4fa27"
+            },
+            "relationships" : [ {
+              "description" : "Forwards ALL requests to (proxy integration); NestJS routes each path to its controller",
+              "destinationId" : "88",
+              "id" : "89",
+              "linkedRelationshipId" : "43",
+              "sourceId" : "85",
+              "technology" : "JSON/HTTPS"
+            } ],
+            "tags" : "Container Instance"
+          } ],
+          "description" : "REST API (proxy integration), custom domain api.rain-spiro-demo.click",
+          "environment" : "Production",
+          "id" : "84",
+          "instances" : "1",
+          "name" : "Amazon API Gateway",
+          "properties" : {
+            "structurizr.dsl.identifier" : "48ceaf27-b0aa-477c-99f5-65e439b8023c"
+          },
+          "tags" : "Element,Deployment Node"
+        }, {
+          "containerInstances" : [ {
+            "containerId" : "14",
+            "deploymentGroups" : [ "Default" ],
+            "environment" : "Production",
+            "id" : "88",
+            "instanceId" : 1,
+            "properties" : {
+              "structurizr.dsl.identifier" : "9116dc9d-1703-4c8c-ac97-f76a4c5e6b93"
+            },
+            "relationships" : [ {
+              "description" : "Reads from and writes to",
+              "destinationId" : "95",
+              "id" : "96",
+              "linkedRelationshipId" : "44",
+              "sourceId" : "88",
+              "technology" : "SQL/TLS (Prisma + RDS Proxy)"
+            } ],
+            "tags" : "Container Instance"
+          } ],
+          "description" : "NestJS app, alias 'live', provisioned concurrency = 1",
+          "environment" : "Production",
+          "id" : "87",
+          "instances" : "1",
+          "name" : "AWS Lambda",
+          "properties" : {
+            "structurizr.dsl.identifier" : "ecbce375-b922-4736-882d-494f0d2876c2"
+          },
+          "tags" : "Element,Deployment Node"
+        }, {
+          "description" : "Triggers the nightly payment-reconciliation sweep",
+          "environment" : "Production",
+          "id" : "90",
+          "infrastructureNodes" : [ {
+            "description" : "Invokes the Lambda's reconciliation path as the webhook fallback",
+            "environment" : "Production",
+            "id" : "91",
+            "name" : "Nightly cron rule",
+            "properties" : {
+              "structurizr.dsl.identifier" : "0fc97b67-e4aa-4aeb-9a03-e385540c3bb1"
+            },
+            "tags" : "Element,Infrastructure Node"
+          } ],
+          "instances" : "1",
+          "name" : "Amazon EventBridge Scheduler",
+          "properties" : {
+            "structurizr.dsl.identifier" : "11770d01-aa87-4cd7-a2c2-21d8396a41ce"
+          },
+          "tags" : "Element,Deployment Node"
+        }, {
+          "children" : [ {
+            "children" : [ {
+              "containerInstances" : [ {
+                "containerId" : "25",
+                "deploymentGroups" : [ "Default" ],
+                "environment" : "Production",
+                "id" : "95",
+                "instanceId" : 1,
+                "properties" : {
+                  "structurizr.dsl.identifier" : "b780c493-5e8f-4062-8abb-1a2d2b985ac7"
+                },
+                "tags" : "Container Instance"
+              } ],
+              "description" : "Aurora Serverless v2",
+              "environment" : "Production",
+              "id" : "94",
+              "instances" : "1",
+              "name" : "Amazon Aurora Serverless v2 (PostgreSQL)",
+              "properties" : {
+                "structurizr.dsl.identifier" : "19bbf088-7c1d-46d3-841e-48e425ea6199"
+              },
+              "tags" : "Element,Deployment Node"
+            } ],
+            "description" : "Connection pooling",
+            "environment" : "Production",
+            "id" : "93",
+            "instances" : "1",
+            "name" : "Amazon RDS Proxy",
+            "properties" : {
+              "structurizr.dsl.identifier" : "86818884-bafd-477c-bd15-9f8c7af757b9"
+            },
+            "tags" : "Element,Deployment Node"
+          } ],
+          "description" : "Private networking",
+          "environment" : "Production",
+          "id" : "92",
+          "instances" : "1",
+          "name" : "Amazon VPC",
+          "properties" : {
+            "structurizr.dsl.identifier" : "d28183a2-e613-48c9-a56f-487cd86b71fc"
+          },
+          "tags" : "Element,Deployment Node"
+        } ],
+        "description" : "AWS Region",
+        "environment" : "Production",
+        "id" : "83",
+        "instances" : "1",
+        "name" : "us-east-1",
+        "properties" : {
+          "structurizr.dsl.identifier" : "1a5801bc-e3be-4ca3-9c4b-e8c1d912de0d"
+        },
+        "tags" : "Element,Deployment Node"
+      } ],
+      "description" : "AWS Cloud",
+      "environment" : "Production",
+      "id" : "82",
+      "instances" : "1",
+      "name" : "Amazon Web Services",
+      "properties" : {
+        "structurizr.dsl.identifier" : "b2146318-20e6-4c0a-aa3e-e3540378b9d0"
+      },
+      "tags" : "Element,Deployment Node"
+    } ],
+    "people" : [ {
+      "description" : "Creates clients, projects and invoices; sends invoices and tracks payments.",
+      "id" : "1",
+      "name" : "Freelancer",
+      "properties" : {
+        "structurizr.dsl.identifier" : "freelancer"
+      },
+      "relationships" : [ {
+        "description" : "Manages clients, projects and invoices using",
+        "destinationId" : "7",
+        "id" : "36",
+        "sourceId" : "1",
+        "tags" : "Relationship",
+        "technology" : "HTTPS"
+      }, {
+        "description" : "Calls the API directly (no frontend required)",
+        "destinationId" : "9",
+        "id" : "37",
+        "sourceId" : "1",
+        "tags" : "Relationship",
+        "technology" : "JSON/HTTPS, x-api-key"
+      }, {
+        "description" : "Calls the API directly (no frontend required)",
+        "destinationId" : "8",
+        "id" : "38",
+        "linkedRelationshipId" : "37",
+        "sourceId" : "1",
+        "technology" : "JSON/HTTPS, x-api-key"
+      } ],
+      "tags" : "Element,Person"
+    }, {
+      "description" : "Receives invoices by email and pays them online by card or crypto.",
+      "id" : "2",
+      "name" : "Client",
+      "properties" : {
+        "structurizr.dsl.identifier" : "client"
+      },
+      "relationships" : [ {
+        "description" : "Pays an invoice / checks the balance via the public endpoints",
+        "destinationId" : "9",
+        "id" : "39",
+        "sourceId" : "2",
+        "tags" : "Relationship",
+        "technology" : "JSON/HTTPS (public)"
+      }, {
+        "description" : "Pays an invoice / checks the balance via the public endpoints",
+        "destinationId" : "8",
+        "id" : "40",
+        "linkedRelationshipId" : "39",
+        "sourceId" : "2",
+        "technology" : "JSON/HTTPS (public)"
+      } ],
+      "tags" : "Element,Person"
+    } ],
+    "softwareSystems" : [ {
+      "description" : "Hosted card checkout and signed payment webhooks.",
+      "documentation" : { },
+      "id" : "3",
+      "name" : "Stripe",
+      "properties" : {
+        "structurizr.dsl.identifier" : "stripe"
+      },
+      "relationships" : [ {
+        "description" : "Sends signed payment webhooks to",
+        "destinationId" : "14",
+        "id" : "49",
+        "sourceId" : "3",
+        "tags" : "Relationship",
+        "technology" : "HTTPS"
+      }, {
+        "description" : "Sends signed payment webhooks to",
+        "destinationId" : "8",
+        "id" : "50",
+        "linkedRelationshipId" : "49",
+        "sourceId" : "3",
+        "technology" : "HTTPS"
+      }, {
+        "description" : "Sends signed webhook to",
+        "destinationId" : "21",
+        "id" : "67",
+        "sourceId" : "3",
+        "tags" : "Relationship",
+        "technology" : "HTTPS"
+      } ],
+      "tags" : "Element,Software System,External"
+    }, {
+      "description" : "Hosted crypto (USDC on Base) checkout and signed payment webhooks.",
+      "documentation" : { },
+      "id" : "4",
+      "name" : "Coinbase Commerce",
+      "properties" : {
+        "structurizr.dsl.identifier" : "coinbase"
+      },
+      "relationships" : [ {
+        "description" : "Sends signed payment webhooks to",
+        "destinationId" : "14",
+        "id" : "51",
+        "sourceId" : "4",
+        "tags" : "Relationship",
+        "technology" : "HTTPS"
+      }, {
+        "description" : "Sends signed payment webhooks to",
+        "destinationId" : "8",
+        "id" : "52",
+        "linkedRelationshipId" : "51",
+        "sourceId" : "4",
+        "technology" : "HTTPS"
+      }, {
+        "description" : "Sends signed webhook to",
+        "destinationId" : "21",
+        "id" : "68",
+        "sourceId" : "4",
+        "tags" : "Relationship",
+        "technology" : "HTTPS"
+      } ],
+      "tags" : "Element,Software System,External"
+    }, {
+      "description" : "Sends transactional email (invoice, payment-received notification, client receipt).",
+      "documentation" : { },
+      "id" : "5",
+      "name" : "Amazon SES",
+      "properties" : {
+        "structurizr.dsl.identifier" : "ses"
+      },
+      "relationships" : [ {
+        "description" : "Delivers invoice + payment-receipt email to",
+        "destinationId" : "2",
+        "id" : "57",
+        "sourceId" : "5",
+        "tags" : "Relationship",
+        "technology" : "Email"
+      }, {
+        "description" : "Delivers payment-received email to",
+        "destinationId" : "1",
+        "id" : "58",
+        "sourceId" : "5",
+        "tags" : "Relationship",
+        "technology" : "Email"
+      } ],
+      "tags" : "Element,Software System,External"
+    }, {
+      "description" : "Receives OTLP traces and metrics (CloudWatch + X-Ray / New Relic).",
+      "documentation" : { },
+      "id" : "6",
+      "name" : "New Relic",
+      "properties" : {
+        "structurizr.dsl.identifier" : "telemetry"
+      },
+      "tags" : "Element,Software System,External"
+    }, {
+      "description" : "React test/demo client for the invoicing API (dashboard + pay page). Not part of the system — the API works without it. Static files via nginx on Amazon Lightsail at rain-spiro-demo.click.",
+      "documentation" : { },
+      "id" : "7",
+      "name" : "Single-Page Application",
+      "properties" : {
+        "structurizr.dsl.identifier" : "spa"
+      },
+      "relationships" : [ {
+        "description" : "Makes API calls to (cross-origin; allowed via CORS)",
+        "destinationId" : "9",
+        "id" : "41",
+        "sourceId" : "7",
+        "tags" : "Relationship",
+        "technology" : "JSON/HTTPS, x-api-key, CORS"
+      }, {
+        "description" : "Makes API calls to (cross-origin; allowed via CORS)",
+        "destinationId" : "8",
+        "id" : "42",
+        "linkedRelationshipId" : "41",
+        "sourceId" : "7",
+        "technology" : "JSON/HTTPS, x-api-key, CORS"
+      } ],
+      "tags" : "Element,Software System,WebApp"
+    }, {
+      "containers" : [ {
+        "components" : [ {
+          "description" : "ANY /{proxy+} with Lambda proxy integration: forwards every request to the Lambda. No per-path config — routing happens in NestJS.",
+          "documentation" : { },
+          "id" : "10",
+          "name" : "Catch-all Route",
+          "properties" : {
+            "structurizr.dsl.identifier" : "proxyRoute"
+          },
+          "tags" : "Element,Component",
+          "technology" : "API Gateway resource + method"
+        }, {
+          "description" : "The gateway's built-in API-key auth + per-key quotas/throttles. NOTE: this app authenticates in a NestJS guard, so this knob is currently unused.",
+          "documentation" : { },
+          "id" : "11",
+          "name" : "API Keys & Usage Plans",
+          "properties" : {
+            "structurizr.dsl.identifier" : "apiKeys"
+          },
+          "tags" : "Element,Component",
+          "technology" : "API Gateway usage plan"
+        }, {
+          "description" : "Stage-level default rate limit: 20 req/s, burst 40, applied across the whole API.",
+          "documentation" : { },
+          "id" : "12",
+          "name" : "Throttling",
+          "properties" : {
+            "structurizr.dsl.identifier" : "throttling"
+          },
+          "tags" : "Element,Component",
+          "technology" : "API Gateway stage setting"
+        }, {
+          "description" : "api.rain-spiro-demo.click, served via an ACM certificate and a base-path mapping to the stage.",
+          "documentation" : { },
+          "id" : "13",
+          "name" : "SSL Termination",
+          "properties" : {
+            "structurizr.dsl.identifier" : "customDomain"
+          },
+          "tags" : "Element,Component",
+          "technology" : "API Gateway custom domain"
+        } ],
+        "description" : "Thin front door at api.rain-spiro-demo.click; forwards all HTTPS to the Lambda. Throttle 20 rps; api-key auth in NestJS.",
+        "documentation" : { },
+        "id" : "9",
+        "name" : "API Gateway",
+        "properties" : {
+          "structurizr.dsl.identifier" : "apiGateway"
+        },
+        "relationships" : [ {
+          "description" : "Forwards ALL requests to (proxy integration); NestJS routes each path to its controller",
+          "destinationId" : "14",
+          "id" : "43",
+          "sourceId" : "9",
+          "tags" : "Relationship",
+          "technology" : "JSON/HTTPS"
+        } ],
+        "tags" : "Element,Container",
+        "technology" : "Amazon API Gateway (REST, proxy integration)"
+      }, {
+        "components" : [ {
+          "description" : "Manage clients; generate and hash one-time API keys.",
+          "documentation" : { },
+          "id" : "15",
+          "name" : "Clients Module",
+          "properties" : {
+            "structurizr.dsl.identifier" : "clientsModule"
+          },
+          "relationships" : [ {
+            "description" : "Reads/writes via",
+            "destinationId" : "23",
+            "id" : "64",
+            "sourceId" : "15",
+            "tags" : "Relationship"
+          } ],
+          "tags" : "Element,Component",
+          "technology" : "NestJS controller + service"
+        }, {
+          "description" : "Ties all project elements together; exposes project balance + ledger.",
+          "documentation" : { },
+          "id" : "16",
+          "name" : "Projects Module",
+          "properties" : {
+            "structurizr.dsl.identifier" : "projectsModule"
+          },
+          "relationships" : [ {
+            "description" : "Computes balance + ledger via",
+            "destinationId" : "18",
+            "id" : "62",
+            "sourceId" : "16",
+            "tags" : "Relationship"
+          }, {
+            "description" : "Reads/writes via",
+            "destinationId" : "23",
+            "id" : "63",
+            "sourceId" : "16",
+            "tags" : "Relationship"
+          } ],
+          "tags" : "Element,Component",
+          "technology" : "NestJS controller + service"
+        }, {
+          "description" : "Create, update, and send invoices.",
+          "documentation" : { },
+          "id" : "17",
+          "name" : "Invoices Module",
+          "properties" : {
+            "structurizr.dsl.identifier" : "invoicesModule"
+          },
+          "relationships" : [ {
+            "description" : "Reads/writes via",
+            "destinationId" : "23",
+            "id" : "60",
+            "sourceId" : "17",
+            "tags" : "Relationship"
+          }, {
+            "description" : "Emails the pay-page link via (on send)",
+            "destinationId" : "5",
+            "id" : "61",
+            "sourceId" : "17",
+            "tags" : "Relationship"
+          } ],
+          "tags" : "Element,Component",
+          "technology" : "NestJS controller + service"
+        }, {
+          "description" : "Pure: computes project balance (Σ sent invoice totals − Σ payments) and the credit-card-style transaction ledger.",
+          "documentation" : { },
+          "id" : "18",
+          "name" : "Project Ledger",
+          "properties" : {
+            "structurizr.dsl.identifier" : "ledgerService"
+          },
+          "tags" : "Element,Component",
+          "technology" : "TypeScript domain logic"
+        }, {
+          "description" : "Create a Stripe session or Coinbase charge for the project's outstanding balance",
+          "documentation" : { },
+          "id" : "19",
+          "name" : "Checkout Service",
+          "properties" : {
+            "structurizr.dsl.identifier" : "checkoutService"
+          },
+          "relationships" : [ {
+            "description" : "Creates Checkout Session via",
+            "destinationId" : "3",
+            "id" : "65",
+            "sourceId" : "19",
+            "tags" : "Relationship",
+            "technology" : "HTTPS"
+          }, {
+            "description" : "Creates charge via",
+            "destinationId" : "4",
+            "id" : "66",
+            "sourceId" : "19",
+            "tags" : "Relationship",
+            "technology" : "HTTPS"
+          } ],
+          "tags" : "Element,Component",
+          "technology" : "TypeScript service"
+        }, {
+          "description" : "Provider-agnostic payment recording against the project",
+          "documentation" : { },
+          "id" : "20",
+          "name" : "Payments Module",
+          "properties" : {
+            "structurizr.dsl.identifier" : "paymentsModule"
+          },
+          "relationships" : [ {
+            "description" : "Creates checkout via (on /checkout)",
+            "destinationId" : "19",
+            "id" : "59",
+            "sourceId" : "20",
+            "tags" : "Relationship"
+          }, {
+            "description" : "Idempotent insert against project via",
+            "destinationId" : "23",
+            "id" : "70",
+            "sourceId" : "20",
+            "tags" : "Relationship"
+          }, {
+            "description" : "Emails freelancer + client on payment received via",
+            "destinationId" : "5",
+            "id" : "71",
+            "sourceId" : "20",
+            "tags" : "Relationship"
+          } ],
+          "tags" : "Element,Component",
+          "technology" : "NestJS controller + service"
+        }, {
+          "description" : "Receives payment updates from payment providers.",
+          "documentation" : { },
+          "id" : "21",
+          "name" : "Webhooks Controller",
+          "properties" : {
+            "structurizr.dsl.identifier" : "webhooksController"
+          },
+          "relationships" : [ {
+            "description" : "Forwards verified payment to",
+            "destinationId" : "20",
+            "id" : "69",
+            "sourceId" : "21",
+            "tags" : "Relationship"
+          } ],
+          "tags" : "Element,Component",
+          "technology" : "NestJS controller"
+        }, {
+          "description" : "Nightly sweep of payment providers to reconcile payments and pick up missed transactions",
+          "documentation" : { },
+          "id" : "22",
+          "name" : "Reconciliation Service",
+          "properties" : {
+            "structurizr.dsl.identifier" : "reconciliationService"
+          },
+          "relationships" : [ {
+            "description" : "Lists recent charges/events via (nightly)",
+            "destinationId" : "3",
+            "id" : "72",
+            "sourceId" : "22",
+            "tags" : "Relationship",
+            "technology" : "HTTPS"
+          }, {
+            "description" : "Lists recent charges via (nightly)",
+            "destinationId" : "4",
+            "id" : "73",
+            "sourceId" : "22",
+            "tags" : "Relationship",
+            "technology" : "HTTPS"
+          }, {
+            "description" : "Replays missed payments to (idempotent)",
+            "destinationId" : "20",
+            "id" : "74",
+            "sourceId" : "22",
+            "tags" : "Relationship"
+          }, {
+            "description" : "Reads/writes the last-run cursor via",
+            "destinationId" : "23",
+            "id" : "75",
+            "sourceId" : "22",
+            "tags" : "Relationship"
+          } ],
+          "tags" : "Element,Component",
+          "technology" : "TypeScript service"
+        }, {
+          "description" : "Type-safe repositories over PostgreSQL.",
+          "documentation" : { },
+          "id" : "23",
+          "name" : "Persistence (Prisma)",
+          "properties" : {
+            "structurizr.dsl.identifier" : "persistence"
+          },
+          "relationships" : [ {
+            "description" : "Reads from and writes to",
+            "destinationId" : "25",
+            "id" : "76",
+            "sourceId" : "23",
+            "tags" : "Relationship",
+            "technology" : "SQL/TLS (Prisma + RDS Proxy)"
+          } ],
+          "tags" : "Element,Component",
+          "technology" : "Prisma"
+        }, {
+          "description" : "OpenTelemetry SDK + auto-instrumentations",
+          "documentation" : { },
+          "id" : "24",
+          "name" : "Telemetry",
+          "properties" : {
+            "structurizr.dsl.identifier" : "telemetrySdk"
+          },
+          "relationships" : [ {
+            "description" : "Exports traces and metrics to",
+            "destinationId" : "6",
+            "id" : "77",
+            "sourceId" : "24",
+            "tags" : "Relationship",
+            "technology" : "OTLP"
+          } ],
+          "tags" : "Element,Component",
+          "technology" : "OpenTelemetry Node SDK / ADOT"
+        } ],
+        "description" : "All invoicing, project, payment and webhook logic; runs the whole NestJS app in one function.",
+        "documentation" : { },
+        "id" : "14",
+        "name" : "API Application",
+        "properties" : {
+          "structurizr.dsl.identifier" : "apiApp"
+        },
+        "relationships" : [ {
+          "description" : "Reads from and writes to",
+          "destinationId" : "25",
+          "id" : "44",
+          "sourceId" : "14",
+          "tags" : "Relationship",
+          "technology" : "SQL/TLS (Prisma + RDS Proxy)"
+        }, {
+          "description" : "Creates Checkout Sessions via",
+          "destinationId" : "3",
+          "id" : "45",
+          "sourceId" : "14",
+          "tags" : "Relationship",
+          "technology" : "HTTPS"
+        }, {
+          "description" : "Creates charges via",
+          "destinationId" : "4",
+          "id" : "47",
+          "sourceId" : "14",
+          "tags" : "Relationship",
+          "technology" : "HTTPS"
+        }, {
+          "description" : "Sends invoice and payment-received emails via",
+          "destinationId" : "5",
+          "id" : "53",
+          "sourceId" : "14",
+          "tags" : "Relationship",
+          "technology" : "HTTPS"
+        }, {
+          "description" : "Exports traces and metrics to",
+          "destinationId" : "6",
+          "id" : "55",
+          "sourceId" : "14",
+          "tags" : "Relationship",
+          "technology" : "OTLP"
+        } ],
+        "tags" : "Element,Container",
+        "technology" : "NestJS on AWS Lambda (provisioned concurrency = 1)"
+      }, {
+        "components" : [ {
+          "description" : "Columns: id (uuid PK); name (text); email (text, UNIQUE across system); api_key_hash (text, SHA-256 of the one-time API key); created_at (timestamptz).",
+          "documentation" : { },
+          "id" : "26",
+          "name" : "freelancer",
+          "properties" : {
+            "structurizr.dsl.identifier" : "freelancerTbl"
+          },
+          "tags" : "Element,Component",
+          "technology" : "PostgreSQL table"
+        }, {
+          "description" : "Columns: id (uuid PK); freelancer_id (uuid FK -> freelancer, NOT NULL); name (text); email (text, UNIQUE across system); api_key_hash (text); created_at (timestamptz).",
+          "documentation" : { },
+          "id" : "27",
+          "name" : "client",
+          "properties" : {
+            "structurizr.dsl.identifier" : "clientTbl"
+          },
+          "relationships" : [ {
+            "description" : "freelancer_id",
+            "destinationId" : "26",
+            "id" : "31",
+            "sourceId" : "27",
+            "tags" : "Relationship"
+          } ],
+          "tags" : "Element,Component",
+          "technology" : "PostgreSQL table"
+        }, {
+          "description" : "Columns: id (uuid PK); freelancer_id (uuid FK -> freelancer); client_id (uuid FK -> client); name (text); description (text); date_started (date, display only); estimated_amount, not_to_exceed_amount (numeric, display only - NTE not enforced); created_at (timestamptz).",
+          "documentation" : { },
+          "id" : "28",
+          "name" : "project",
+          "properties" : {
+            "structurizr.dsl.identifier" : "projectTbl"
+          },
+          "relationships" : [ {
+            "description" : "freelancer_id",
+            "destinationId" : "26",
+            "id" : "32",
+            "sourceId" : "28",
+            "tags" : "Relationship"
+          }, {
+            "description" : "client_id",
+            "destinationId" : "27",
+            "id" : "33",
+            "sourceId" : "28",
+            "tags" : "Relationship"
+          } ],
+          "tags" : "Element,Component",
+          "technology" : "PostgreSQL table"
+        }, {
+          "description" : "Columns: id (uuid PK); project_id (uuid FK -> project, NOT NULL - the only owner link); status (created|sent); invoice_date (date); tax_rate (numeric NOT NULL DEFAULT 0); line_items (jsonb, >= 1 of {date,description,hours,rate}); created_at, updated_at (timestamptz).",
+          "documentation" : { },
+          "id" : "29",
+          "name" : "invoice",
+          "properties" : {
+            "structurizr.dsl.identifier" : "invoiceTbl"
+          },
+          "relationships" : [ {
+            "description" : "project_id",
+            "destinationId" : "28",
+            "id" : "34",
+            "sourceId" : "29",
+            "tags" : "Relationship"
+          } ],
+          "tags" : "Element,Component",
+          "technology" : "PostgreSQL table"
+        }, {
+          "description" : "Columns: id (uuid PK); project_id (uuid FK -> project, NOT NULL); provider (stripe|coinbase); method (card|crypto); amount (numeric); currency (USD); provider_event_id (text, UNIQUE - idempotency key); tx_hash (text, nullable, crypto only); received_at (timestamptz).",
+          "documentation" : { },
+          "id" : "30",
+          "name" : "payment",
+          "properties" : {
+            "structurizr.dsl.identifier" : "paymentTbl"
+          },
+          "relationships" : [ {
+            "description" : "project_id",
+            "destinationId" : "28",
+            "id" : "35",
+            "sourceId" : "30",
+            "tags" : "Relationship"
+          } ],
+          "tags" : "Element,Component",
+          "technology" : "PostgreSQL table"
+        } ],
+        "description" : "Project-ledger schema (Aurora Serverless v2 via RDS Proxy): five tables; balances are computed, never stored. Double-click for the tables + foreign keys.",
+        "documentation" : { },
+        "id" : "25",
+        "name" : "Database",
+        "properties" : {
+          "structurizr.dsl.identifier" : "database"
+        },
+        "tags" : "Element,Container,Database",
+        "technology" : "PostgreSQL — Aurora Serverless v2, via RDS Proxy"
+      } ],
+      "description" : "Lets freelancers send invoices and clients pay by card or crypto.",
+      "documentation" : { },
+      "id" : "8",
+      "name" : "Freelancer Invoicing System",
+      "properties" : {
+        "structurizr.dsl.identifier" : "invoicing"
+      },
+      "relationships" : [ {
+        "description" : "Creates Checkout Sessions via",
+        "destinationId" : "3",
+        "id" : "46",
+        "linkedRelationshipId" : "45",
+        "sourceId" : "8",
+        "technology" : "HTTPS"
+      }, {
+        "description" : "Creates charges via",
+        "destinationId" : "4",
+        "id" : "48",
+        "linkedRelationshipId" : "47",
+        "sourceId" : "8",
+        "technology" : "HTTPS"
+      }, {
+        "description" : "Sends invoice and payment-received emails via",
+        "destinationId" : "5",
+        "id" : "54",
+        "linkedRelationshipId" : "53",
+        "sourceId" : "8",
+        "technology" : "HTTPS"
+      }, {
+        "description" : "Exports traces and metrics to",
+        "destinationId" : "6",
+        "id" : "56",
+        "linkedRelationshipId" : "55",
+        "sourceId" : "8",
+        "technology" : "OTLP"
+      } ],
+      "tags" : "Element,Software System"
+    } ]
+  },
+  "name" : "Freelancer Invoicing System",
+  "properties" : {
+    "structurizr.inspection.info" : "0",
+    "structurizr.inspection.ignore" : "0",
+    "structurizr.inspection.error" : "51",
+    "structurizr.inspection.warning" : "0",
+    "structurizr.dsl" : "d29ya3NwYWNlICJGcmVlbGFuY2VyIEludm9pY2luZyBTeXN0ZW0iICJDNCBtb2RlbCBmb3IgYW4gaW52b2ljaW5nIHN5c3RlbSB3aGVyZSBmcmVlbGFuY2VycyBzZW5kIGludm9pY2VzIGFuZCBjbGllbnRzIHBheSBieSBjYXJkIG9yIGNyeXB0by4iIHsNCg0KICAgIG1vZGVsIHsNCiAgICAgICAgIyAtLS0gUGVvcGxlIC0tLQ0KICAgICAgICBmcmVlbGFuY2VyID0gcGVyc29uICJGcmVlbGFuY2VyIiAiQ3JlYXRlcyBjbGllbnRzLCBwcm9qZWN0cyBhbmQgaW52b2ljZXM7IHNlbmRzIGludm9pY2VzIGFuZCB0cmFja3MgcGF5bWVudHMuIg0KICAgICAgICBjbGllbnQgPSBwZXJzb24gIkNsaWVudCIgIlJlY2VpdmVzIGludm9pY2VzIGJ5IGVtYWlsIGFuZCBwYXlzIHRoZW0gb25saW5lIGJ5IGNhcmQgb3IgY3J5cHRvLiINCg0KICAgICAgICAjIC0tLSBFeHRlcm5hbCBzeXN0ZW1zIC0tLQ0KICAgICAgICBzdHJpcGUgICAgPSBzb2Z0d2FyZVN5c3RlbSAiU3RyaXBlIiAiSG9zdGVkIGNhcmQgY2hlY2tvdXQgYW5kIHNpZ25lZCBwYXltZW50IHdlYmhvb2tzLiIgIkV4dGVybmFsIg0KICAgICAgICBjb2luYmFzZSAgPSBzb2Z0d2FyZVN5c3RlbSAiQ29pbmJhc2UgQ29tbWVyY2UiICJIb3N0ZWQgY3J5cHRvIChVU0RDIG9uIEJhc2UpIGNoZWNrb3V0IGFuZCBzaWduZWQgcGF5bWVudCB3ZWJob29rcy4iICJFeHRlcm5hbCINCiAgICAgICAgc2VzICAgICAgID0gc29mdHdhcmVTeXN0ZW0gIkFtYXpvbiBTRVMiICJTZW5kcyB0cmFuc2FjdGlvbmFsIGVtYWlsIChpbnZvaWNlLCBwYXltZW50LXJlY2VpdmVkIG5vdGlmaWNhdGlvbiwgY2xpZW50IHJlY2VpcHQpLiIgIkV4dGVybmFsIg0KICAgICAgICB0ZWxlbWV0cnkgPSBzb2Z0d2FyZVN5c3RlbSAiTmV3IFJlbGljIiAiUmVjZWl2ZXMgT1RMUCB0cmFjZXMgYW5kIG1ldHJpY3MgKENsb3VkV2F0Y2ggKyBYLVJheSAvIE5ldyBSZWxpYykuIiAiRXh0ZXJuYWwiDQoNCiAgICAgICAgIyAtLS0gVGVzdCBjbGllbnQgKG91dHNpZGUgdGhlIHN5c3RlbTsgdGVzdGluZy9kZW1vIG9ubHkpIC0tLQ0KICAgICAgICBzcGEgPSBzb2Z0d2FyZVN5c3RlbSAiU2luZ2xlLVBhZ2UgQXBwbGljYXRpb24iICJSZWFjdCB0ZXN0L2RlbW8gY2xpZW50IGZvciB0aGUgaW52b2ljaW5nIEFQSSAoZGFzaGJvYXJkICsgcGF5IHBhZ2UpLiBOb3QgcGFydCBvZiB0aGUgc3lzdGVtIOKAlCB0aGUgQVBJIHdvcmtzIHdpdGhvdXQgaXQuIFN0YXRpYyBmaWxlcyB2aWEgbmdpbnggb24gQW1hem9uIExpZ2h0c2FpbCBhdCByYWluLXNwaXJvLWRlbW8uY2xpY2suIiAiV2ViQXBwIg0KDQogICAgICAgICMgLS0tIFRoZSBzeXN0ZW0gLS0tDQogICAgICAgIGludm9pY2luZyA9IHNvZnR3YXJlU3lzdGVtICJGcmVlbGFuY2VyIEludm9pY2luZyBTeXN0ZW0iICJMZXRzIGZyZWVsYW5jZXJzIHNlbmQgaW52b2ljZXMgYW5kIGNsaWVudHMgcGF5IGJ5IGNhcmQgb3IgY3J5cHRvLiIgew0KDQogICAgICAgICAgICBhcGlHYXRld2F5ID0gY29udGFpbmVyICJBUEkgR2F0ZXdheSIgIlRoaW4gZnJvbnQgZG9vciBhdCBhcGkucmFpbi1zcGlyby1kZW1vLmNsaWNrOyBmb3J3YXJkcyBhbGwgSFRUUFMgdG8gdGhlIExhbWJkYS4gVGhyb3R0bGUgMjAgcnBzOyBhcGkta2V5IGF1dGggaW4gTmVzdEpTLiIgIkFtYXpvbiBBUEkgR2F0ZXdheSAoUkVTVCwgcHJveHkgaW50ZWdyYXRpb24pIiB7DQogICAgICAgICAgICAgICAgcHJveHlSb3V0ZSAgID0gY29tcG9uZW50ICJDYXRjaC1hbGwgUm91dGUiICJBTlkgL3twcm94eSt9IHdpdGggTGFtYmRhIHByb3h5IGludGVncmF0aW9uOiBmb3J3YXJkcyBldmVyeSByZXF1ZXN0IHRvIHRoZSBMYW1iZGEuIE5vIHBlci1wYXRoIGNvbmZpZyDigJQgcm91dGluZyBoYXBwZW5zIGluIE5lc3RKUy4iICJBUEkgR2F0ZXdheSByZXNvdXJjZSArIG1ldGhvZCINCiAgICAgICAgICAgICAgICBhcGlLZXlzICAgICAgPSBjb21wb25lbnQgIkFQSSBLZXlzICYgVXNhZ2UgUGxhbnMiICJUaGUgZ2F0ZXdheSdzIGJ1aWx0LWluIEFQSS1rZXkgYXV0aCArIHBlci1rZXkgcXVvdGFzL3Rocm90dGxlcy4gTk9URTogdGhpcyBhcHAgYXV0aGVudGljYXRlcyBpbiBhIE5lc3RKUyBndWFyZCwgc28gdGhpcyBrbm9iIGlzIGN1cnJlbnRseSB1bnVzZWQuIiAiQVBJIEdhdGV3YXkgdXNhZ2UgcGxhbiINCiAgICAgICAgICAgICAgICB0aHJvdHRsaW5nICAgPSBjb21wb25lbnQgIlRocm90dGxpbmciICJTdGFnZS1sZXZlbCBkZWZhdWx0IHJhdGUgbGltaXQ6IDIwIHJlcS9zLCBidXJzdCA0MCwgYXBwbGllZCBhY3Jvc3MgdGhlIHdob2xlIEFQSS4iICJBUEkgR2F0ZXdheSBzdGFnZSBzZXR0aW5nIg0KICAgICAgICAgICAgICAgIGN1c3RvbURvbWFpbiA9IGNvbXBvbmVudCAiU1NMIFRlcm1pbmF0aW9uIiAiYXBpLnJhaW4tc3Bpcm8tZGVtby5jbGljaywgc2VydmVkIHZpYSBhbiBBQ00gY2VydGlmaWNhdGUgYW5kIGEgYmFzZS1wYXRoIG1hcHBpbmcgdG8gdGhlIHN0YWdlLiIgIkFQSSBHYXRld2F5IGN1c3RvbSBkb21haW4iDQogICAgICAgICAgICB9DQoNCiAgICAgICAgICAgIGFwaUFwcCA9IGNvbnRhaW5lciAiQVBJIEFwcGxpY2F0aW9uIiAiQWxsIGludm9pY2luZywgcHJvamVjdCwgcGF5bWVudCBhbmQgd2ViaG9vayBsb2dpYzsgcnVucyB0aGUgd2hvbGUgTmVzdEpTIGFwcCBpbiBvbmUgZnVuY3Rpb24uIiAiTmVzdEpTIG9uIEFXUyBMYW1iZGEgKHByb3Zpc2lvbmVkIGNvbmN1cnJlbmN5ID0gMSkiIHsNCiAgICAgICAgICAgICAgICBjbGllbnRzTW9kdWxlICAgICAgPSBjb21wb25lbnQgIkNsaWVudHMgTW9kdWxlIiAiTWFuYWdlIGNsaWVudHM7IGdlbmVyYXRlIGFuZCBoYXNoIG9uZS10aW1lIEFQSSBrZXlzLiIgIk5lc3RKUyBjb250cm9sbGVyICsgc2VydmljZSINCiAgICAgICAgICAgICAgICBwcm9qZWN0c01vZHVsZSAgICAgPSBjb21wb25lbnQgIlByb2plY3RzIE1vZHVsZSIgIlRpZXMgYWxsIHByb2plY3QgZWxlbWVudHMgdG9nZXRoZXI7IGV4cG9zZXMgcHJvamVjdCBiYWxhbmNlICsgbGVkZ2VyLiIgIk5lc3RKUyBjb250cm9sbGVyICsgc2VydmljZSINCiAgICAgICAgICAgICAgICBpbnZvaWNlc01vZHVsZSAgICAgPSBjb21wb25lbnQgIkludm9pY2VzIE1vZHVsZSIgIkNyZWF0ZSwgdXBkYXRlLCBhbmQgc2VuZCBpbnZvaWNlcy4iICJOZXN0SlMgY29udHJvbGxlciArIHNlcnZpY2UiDQogICAgICAgICAgICAgICAgbGVkZ2VyU2VydmljZSAgICAgID0gY29tcG9uZW50ICJQcm9qZWN0IExlZGdlciIgIlB1cmU6IGNvbXB1dGVzIHByb2plY3QgYmFsYW5jZSAozqMgc2VudCBpbnZvaWNlIHRvdGFscyDiiJIgzqMgcGF5bWVudHMpIGFuZCB0aGUgY3JlZGl0LWNhcmQtc3R5bGUgdHJhbnNhY3Rpb24gbGVkZ2VyLiIgIlR5cGVTY3JpcHQgZG9tYWluIGxvZ2ljIg0KICAgICAgICAgICAgICAgIGNoZWNrb3V0U2VydmljZSAgICA9IGNvbXBvbmVudCAiQ2hlY2tvdXQgU2VydmljZSIgIkNyZWF0ZSBhIFN0cmlwZSBzZXNzaW9uIG9yIENvaW5iYXNlIGNoYXJnZSBmb3IgdGhlIHByb2plY3QncyBvdXRzdGFuZGluZyBiYWxhbmNlIiAiVHlwZVNjcmlwdCBzZXJ2aWNlIg0KICAgICAgICAgICAgICAgIHBheW1lbnRzTW9kdWxlICAgICA9IGNvbXBvbmVudCAiUGF5bWVudHMgTW9kdWxlIiAiUHJvdmlkZXItYWdub3N0aWMgcGF5bWVudCByZWNvcmRpbmcgYWdhaW5zdCB0aGUgcHJvamVjdCIgIk5lc3RKUyBjb250cm9sbGVyICsgc2VydmljZSINCiAgICAgICAgICAgICAgICB3ZWJob29rc0NvbnRyb2xsZXIgPSBjb21wb25lbnQgIldlYmhvb2tzIENvbnRyb2xsZXIiICJSZWNlaXZlcyBwYXltZW50IHVwZGF0ZXMgZnJvbSBwYXltZW50IHByb3ZpZGVycy4iICJOZXN0SlMgY29udHJvbGxlciINCiAgICAgICAgICAgICAgICByZWNvbmNpbGlhdGlvblNlcnZpY2UgPSBjb21wb25lbnQgIlJlY29uY2lsaWF0aW9uIFNlcnZpY2UiICJOaWdodGx5IHN3ZWVwIG9mIHBheW1lbnQgcHJvdmlkZXJzIHRvIHJlY29uY2lsZSBwYXltZW50cyBhbmQgcGljayB1cCBtaXNzZWQgdHJhbnNhY3Rpb25zIiAiVHlwZVNjcmlwdCBzZXJ2aWNlIg0KICAgICAgICAgICAgICAgIHBlcnNpc3RlbmNlICAgICAgICA9IGNvbXBvbmVudCAiUGVyc2lzdGVuY2UgKFByaXNtYSkiICJUeXBlLXNhZmUgcmVwb3NpdG9yaWVzIG92ZXIgUG9zdGdyZVNRTC4iICJQcmlzbWEiDQogICAgICAgICAgICAgICAgdGVsZW1ldHJ5U2RrICAgICAgID0gY29tcG9uZW50ICJUZWxlbWV0cnkiICJPcGVuVGVsZW1ldHJ5IFNESyArIGF1dG8taW5zdHJ1bWVudGF0aW9ucyIgIk9wZW5UZWxlbWV0cnkgTm9kZSBTREsgLyBBRE9UIg0KICAgICAgICAgICAgfQ0KDQogICAgICAgICAgICBkYXRhYmFzZSA9IGNvbnRhaW5lciAiRGF0YWJhc2UiICJQcm9qZWN0LWxlZGdlciBzY2hlbWEgKEF1cm9yYSBTZXJ2ZXJsZXNzIHYyIHZpYSBSRFMgUHJveHkpOiBmaXZlIHRhYmxlczsgYmFsYW5jZXMgYXJlIGNvbXB1dGVkLCBuZXZlciBzdG9yZWQuIERvdWJsZS1jbGljayBmb3IgdGhlIHRhYmxlcyArIGZvcmVpZ24ga2V5cy4iICJQb3N0Z3JlU1FMIOKAlCBBdXJvcmEgU2VydmVybGVzcyB2MiwgdmlhIFJEUyBQcm94eSIgIkRhdGFiYXNlIiB7DQogICAgICAgICAgICAgICAgZnJlZWxhbmNlclRibCA9IGNvbXBvbmVudCAiZnJlZWxhbmNlciIgIkNvbHVtbnM6IGlkICh1dWlkIFBLKTsgbmFtZSAodGV4dCk7IGVtYWlsICh0ZXh0LCBVTklRVUUgYWNyb3NzIHN5c3RlbSk7IGFwaV9rZXlfaGFzaCAodGV4dCwgU0hBLTI1NiBvZiB0aGUgb25lLXRpbWUgQVBJIGtleSk7IGNyZWF0ZWRfYXQgKHRpbWVzdGFtcHR6KS4iICJQb3N0Z3JlU1FMIHRhYmxlIg0KICAgICAgICAgICAgICAgIGNsaWVudFRibCAgICAgPSBjb21wb25lbnQgImNsaWVudCIgIkNvbHVtbnM6IGlkICh1dWlkIFBLKTsgZnJlZWxhbmNlcl9pZCAodXVpZCBGSyAtPiBmcmVlbGFuY2VyLCBOT1QgTlVMTCk7IG5hbWUgKHRleHQpOyBlbWFpbCAodGV4dCwgVU5JUVVFIGFjcm9zcyBzeXN0ZW0pOyBhcGlfa2V5X2hhc2ggKHRleHQpOyBjcmVhdGVkX2F0ICh0aW1lc3RhbXB0eikuIiAiUG9zdGdyZVNRTCB0YWJsZSINCiAgICAgICAgICAgICAgICBwcm9qZWN0VGJsICAgID0gY29tcG9uZW50ICJwcm9qZWN0IiAiQ29sdW1uczogaWQgKHV1aWQgUEspOyBmcmVlbGFuY2VyX2lkICh1dWlkIEZLIC0+IGZyZWVsYW5jZXIpOyBjbGllbnRfaWQgKHV1aWQgRksgLT4gY2xpZW50KTsgbmFtZSAodGV4dCk7IGRlc2NyaXB0aW9uICh0ZXh0KTsgZGF0ZV9zdGFydGVkIChkYXRlLCBkaXNwbGF5IG9ubHkpOyBlc3RpbWF0ZWRfYW1vdW50LCBub3RfdG9fZXhjZWVkX2Ftb3VudCAobnVtZXJpYywgZGlzcGxheSBvbmx5IC0gTlRFIG5vdCBlbmZvcmNlZCk7IGNyZWF0ZWRfYXQgKHRpbWVzdGFtcHR6KS4iICJQb3N0Z3JlU1FMIHRhYmxlIg0KICAgICAgICAgICAgICAgIGludm9pY2VUYmwgICAgPSBjb21wb25lbnQgImludm9pY2UiICJDb2x1bW5zOiBpZCAodXVpZCBQSyk7IHByb2plY3RfaWQgKHV1aWQgRksgLT4gcHJvamVjdCwgTk9UIE5VTEwgLSB0aGUgb25seSBvd25lciBsaW5rKTsgc3RhdHVzIChjcmVhdGVkfHNlbnQpOyBpbnZvaWNlX2RhdGUgKGRhdGUpOyB0YXhfcmF0ZSAobnVtZXJpYyBOT1QgTlVMTCBERUZBVUxUIDApOyBsaW5lX2l0ZW1zIChqc29uYiwgPj0gMSBvZiB7ZGF0ZSxkZXNjcmlwdGlvbixob3VycyxyYXRlfSk7IGNyZWF0ZWRfYXQsIHVwZGF0ZWRfYXQgKHRpbWVzdGFtcHR6KS4iICJQb3N0Z3JlU1FMIHRhYmxlIg0KICAgICAgICAgICAgICAgIHBheW1lbnRUYmwgICAgPSBjb21wb25lbnQgInBheW1lbnQiICJDb2x1bW5zOiBpZCAodXVpZCBQSyk7IHByb2plY3RfaWQgKHV1aWQgRksgLT4gcHJvamVjdCwgTk9UIE5VTEwpOyBwcm92aWRlciAoc3RyaXBlfGNvaW5iYXNlKTsgbWV0aG9kIChjYXJkfGNyeXB0byk7IGFtb3VudCAobnVtZXJpYyk7IGN1cnJlbmN5IChVU0QpOyBwcm92aWRlcl9ldmVudF9pZCAodGV4dCwgVU5JUVVFIC0gaWRlbXBvdGVuY3kga2V5KTsgdHhfaGFzaCAodGV4dCwgbnVsbGFibGUsIGNyeXB0byBvbmx5KTsgcmVjZWl2ZWRfYXQgKHRpbWVzdGFtcHR6KS4iICJQb3N0Z3JlU1FMIHRhYmxlIg0KDQogICAgICAgICAgICAgICAgIyBGb3JlaWduIGtleXMgKHNob3duIG9uIHRoZSBEYXRhYmFzZSBjb21wb25lbnQgdmlldykNCiAgICAgICAgICAgICAgICBjbGllbnRUYmwgIC0+IGZyZWVsYW5jZXJUYmwgImZyZWVsYW5jZXJfaWQiDQogICAgICAgICAgICAgICAgcHJvamVjdFRibCAtPiBmcmVlbGFuY2VyVGJsICJmcmVlbGFuY2VyX2lkIg0KICAgICAgICAgICAgICAgIHByb2plY3RUYmwgLT4gY2xpZW50VGJsICAgICAiY2xpZW50X2lkIg0KICAgICAgICAgICAgICAgIGludm9pY2VUYmwgLT4gcHJvamVjdFRibCAgICAicHJvamVjdF9pZCINCiAgICAgICAgICAgICAgICBwYXltZW50VGJsIC0+IHByb2plY3RUYmwgICAgInByb2plY3RfaWQiDQogICAgICAgICAgICB9DQogICAgICAgIH0NCg0KICAgICAgICAjIC0tLSBDb250ZXh0ICYgY29udGFpbmVyIHJlbGF0aW9uc2hpcHMgLS0tDQogICAgICAgIGZyZWVsYW5jZXIgLT4gc3BhICJNYW5hZ2VzIGNsaWVudHMsIHByb2plY3RzIGFuZCBpbnZvaWNlcyB1c2luZyIgIkhUVFBTIg0KICAgICAgICBmcmVlbGFuY2VyIC0+IGFwaUdhdGV3YXkgIkNhbGxzIHRoZSBBUEkgZGlyZWN0bHkgKG5vIGZyb250ZW5kIHJlcXVpcmVkKSIgIkpTT04vSFRUUFMsIHgtYXBpLWtleSINCiAgICAgICAgY2xpZW50IC0+IGFwaUdhdGV3YXkgIlBheXMgYW4gaW52b2ljZSAvIGNoZWNrcyB0aGUgYmFsYW5jZSB2aWEgdGhlIHB1YmxpYyBlbmRwb2ludHMiICJKU09OL0hUVFBTIChwdWJsaWMpIg0KDQogICAgICAgIHNwYSAtPiBhcGlHYXRld2F5ICJNYWtlcyBBUEkgY2FsbHMgdG8gKGNyb3NzLW9yaWdpbjsgYWxsb3dlZCB2aWEgQ09SUykiICJKU09OL0hUVFBTLCB4LWFwaS1rZXksIENPUlMiDQogICAgICAgIGFwaUdhdGV3YXkgLT4gYXBpQXBwICJGb3J3YXJkcyBBTEwgcmVxdWVzdHMgdG8gKHByb3h5IGludGVncmF0aW9uKTsgTmVzdEpTIHJvdXRlcyBlYWNoIHBhdGggdG8gaXRzIGNvbnRyb2xsZXIiICJKU09OL0hUVFBTIg0KICAgICAgICBhcGlBcHAgLT4gZGF0YWJhc2UgIlJlYWRzIGZyb20gYW5kIHdyaXRlcyB0byIgIlNRTC9UTFMgKFByaXNtYSArIFJEUyBQcm94eSkiDQogICAgICAgIGFwaUFwcCAtPiBzdHJpcGUgIkNyZWF0ZXMgQ2hlY2tvdXQgU2Vzc2lvbnMgdmlhIiAiSFRUUFMiDQogICAgICAgIGFwaUFwcCAtPiBjb2luYmFzZSAiQ3JlYXRlcyBjaGFyZ2VzIHZpYSIgIkhUVFBTIg0KICAgICAgICBzdHJpcGUgLT4gYXBpQXBwICJTZW5kcyBzaWduZWQgcGF5bWVudCB3ZWJob29rcyB0byIgIkhUVFBTIg0KICAgICAgICBjb2luYmFzZSAtPiBhcGlBcHAgIlNlbmRzIHNpZ25lZCBwYXltZW50IHdlYmhvb2tzIHRvIiAiSFRUUFMiDQogICAgICAgIGFwaUFwcCAtPiBzZXMgIlNlbmRzIGludm9pY2UgYW5kIHBheW1lbnQtcmVjZWl2ZWQgZW1haWxzIHZpYSIgIkhUVFBTIg0KICAgICAgICBhcGlBcHAgLT4gdGVsZW1ldHJ5ICJFeHBvcnRzIHRyYWNlcyBhbmQgbWV0cmljcyB0byIgIk9UTFAiDQogICAgICAgIHNlcyAtPiBjbGllbnQgIkRlbGl2ZXJzIGludm9pY2UgKyBwYXltZW50LXJlY2VpcHQgZW1haWwgdG8iICJFbWFpbCINCiAgICAgICAgc2VzIC0+IGZyZWVsYW5jZXIgIkRlbGl2ZXJzIHBheW1lbnQtcmVjZWl2ZWQgZW1haWwgdG8iICJFbWFpbCINCg0KICAgICAgICAjIC0tLSBDb21wb25lbnQgcmVsYXRpb25zaGlwcyAoaW5zaWRlIHRoZSBBUEkgQXBwbGljYXRpb24pIC0tLQ0KICAgICAgICAjIE5PVEU6IEFQSSBHYXRld2F5IGRvZXMgTk8gcGF0aC1iYXNlZCByb3V0aW5nLiBXaXRoIHRoZSBwcm94eSBpbnRlZ3JhdGlvbiBpdCBmb3J3YXJkcw0KICAgICAgICAjIEFMTCByZXF1ZXN0cyB0byB0aGUgTGFtYmRhIChzZWUgImFwaUdhdGV3YXkgLT4gYXBpQXBwIiBhYm92ZSk7IE5lc3RKUyBkaXNwYXRjaGVzIGVhY2gNCiAgICAgICAgIyBwYXRoIHRvIHRoZSBvd25pbmcgY29udHJvbGxlci9tb2R1bGUgYmVsb3cg4oCUICJlbmRwb2ludHMgYXJlIGNvZGUsIG5vdCBjb25maWciICjCpzgpLg0KDQogICAgICAgIHBheW1lbnRzTW9kdWxlIC0+IGNoZWNrb3V0U2VydmljZSAiQ3JlYXRlcyBjaGVja291dCB2aWEgKG9uIC9jaGVja291dCkiDQogICAgICAgIGludm9pY2VzTW9kdWxlIC0+IHBlcnNpc3RlbmNlICJSZWFkcy93cml0ZXMgdmlhIg0KICAgICAgICBpbnZvaWNlc01vZHVsZSAtPiBzZXMgIkVtYWlscyB0aGUgcGF5LXBhZ2UgbGluayB2aWEgKG9uIHNlbmQpIg0KICAgICAgICBwcm9qZWN0c01vZHVsZSAtPiBsZWRnZXJTZXJ2aWNlICJDb21wdXRlcyBiYWxhbmNlICsgbGVkZ2VyIHZpYSINCiAgICAgICAgcHJvamVjdHNNb2R1bGUgLT4gcGVyc2lzdGVuY2UgIlJlYWRzL3dyaXRlcyB2aWEiDQogICAgICAgIGNsaWVudHNNb2R1bGUgLT4gcGVyc2lzdGVuY2UgIlJlYWRzL3dyaXRlcyB2aWEiDQoNCiAgICAgICAgY2hlY2tvdXRTZXJ2aWNlIC0+IHN0cmlwZSAiQ3JlYXRlcyBDaGVja291dCBTZXNzaW9uIHZpYSIgIkhUVFBTIg0KICAgICAgICBjaGVja291dFNlcnZpY2UgLT4gY29pbmJhc2UgIkNyZWF0ZXMgY2hhcmdlIHZpYSIgIkhUVFBTIg0KDQogICAgICAgIHN0cmlwZSAtPiB3ZWJob29rc0NvbnRyb2xsZXIgIlNlbmRzIHNpZ25lZCB3ZWJob29rIHRvIiAiSFRUUFMiDQogICAgICAgIGNvaW5iYXNlIC0+IHdlYmhvb2tzQ29udHJvbGxlciAiU2VuZHMgc2lnbmVkIHdlYmhvb2sgdG8iICJIVFRQUyINCiAgICAgICAgd2ViaG9va3NDb250cm9sbGVyIC0+IHBheW1lbnRzTW9kdWxlICJGb3J3YXJkcyB2ZXJpZmllZCBwYXltZW50IHRvIg0KICAgICAgICBwYXltZW50c01vZHVsZSAtPiBwZXJzaXN0ZW5jZSAiSWRlbXBvdGVudCBpbnNlcnQgYWdhaW5zdCBwcm9qZWN0IHZpYSINCiAgICAgICAgcGF5bWVudHNNb2R1bGUgLT4gc2VzICJFbWFpbHMgZnJlZWxhbmNlciArIGNsaWVudCBvbiBwYXltZW50IHJlY2VpdmVkIHZpYSINCg0KICAgICAgICByZWNvbmNpbGlhdGlvblNlcnZpY2UgLT4gc3RyaXBlICJMaXN0cyByZWNlbnQgY2hhcmdlcy9ldmVudHMgdmlhIChuaWdodGx5KSIgIkhUVFBTIg0KICAgICAgICByZWNvbmNpbGlhdGlvblNlcnZpY2UgLT4gY29pbmJhc2UgIkxpc3RzIHJlY2VudCBjaGFyZ2VzIHZpYSAobmlnaHRseSkiICJIVFRQUyINCiAgICAgICAgcmVjb25jaWxpYXRpb25TZXJ2aWNlIC0+IHBheW1lbnRzTW9kdWxlICJSZXBsYXlzIG1pc3NlZCBwYXltZW50cyB0byAoaWRlbXBvdGVudCkiDQogICAgICAgIHJlY29uY2lsaWF0aW9uU2VydmljZSAtPiBwZXJzaXN0ZW5jZSAiUmVhZHMvd3JpdGVzIHRoZSBsYXN0LXJ1biBjdXJzb3IgdmlhIg0KDQogICAgICAgIHBlcnNpc3RlbmNlIC0+IGRhdGFiYXNlICJSZWFkcyBmcm9tIGFuZCB3cml0ZXMgdG8iICJTUUwvVExTIChQcmlzbWEgKyBSRFMgUHJveHkpIg0KICAgICAgICB0ZWxlbWV0cnlTZGsgLT4gdGVsZW1ldHJ5ICJFeHBvcnRzIHRyYWNlcyBhbmQgbWV0cmljcyB0byIgIk9UTFAiDQoNCiAgICAgICAgIyAtLS0gRGVwbG95bWVudCB0b3BvbG9neSAoQVdTKSAtLS0NCiAgICAgICAgZGVwbG95bWVudEVudmlyb25tZW50ICJQcm9kdWN0aW9uIiB7DQogICAgICAgICAgICBkZXBsb3ltZW50Tm9kZSAiQW1hem9uIFJvdXRlIDUzIiAiRE5TIGZvciByYWluLXNwaXJvLWRlbW8uY2xpY2siICJBV1MiIHsNCiAgICAgICAgICAgICAgICBpbmZyYXN0cnVjdHVyZU5vZGUgIkROUyByZWNvcmRzIiAiYXBleCBBIC0+IExpZ2h0c2FpbCBzdGF0aWMgSVA7IGFwaSBBTElBUyAtPiBBUEkgR2F0ZXdheSBjdXN0b20gZG9tYWluIg0KICAgICAgICAgICAgfQ0KICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIkFtYXpvbiBMaWdodHNhaWwiICJuZ2lueCBzZXJ2aW5nIHRoZSBzdGF0aWMgUmVhY3QgYnVuZGxlOyBUTFMgdmlhIExldCdzIEVuY3J5cHQ7IHJlYWNoZWQgYXQgcmFpbi1zcGlyby1kZW1vLmNsaWNrIiAiQVdTIiB7DQogICAgICAgICAgICAgICAgc29mdHdhcmVTeXN0ZW1JbnN0YW5jZSBzcGENCiAgICAgICAgICAgIH0NCiAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJBbWF6b24gV2ViIFNlcnZpY2VzIiAiQVdTIENsb3VkIiB7DQogICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgInVzLWVhc3QtMSIgIkFXUyBSZWdpb24iIHsNCiAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIkFtYXpvbiBBUEkgR2F0ZXdheSIgIlJFU1QgQVBJIChwcm94eSBpbnRlZ3JhdGlvbiksIGN1c3RvbSBkb21haW4gYXBpLnJhaW4tc3Bpcm8tZGVtby5jbGljayIgew0KICAgICAgICAgICAgICAgICAgICAgICAgY29udGFpbmVySW5zdGFuY2UgYXBpR2F0ZXdheQ0KICAgICAgICAgICAgICAgICAgICB9DQogICAgICAgICAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJBV1MgTGFtYmRhIiAiTmVzdEpTIGFwcCwgYWxpYXMgJ2xpdmUnLCBwcm92aXNpb25lZCBjb25jdXJyZW5jeSA9IDEiIHsNCiAgICAgICAgICAgICAgICAgICAgICAgIGNvbnRhaW5lckluc3RhbmNlIGFwaUFwcA0KICAgICAgICAgICAgICAgICAgICB9DQogICAgICAgICAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJBbWF6b24gRXZlbnRCcmlkZ2UgU2NoZWR1bGVyIiAiVHJpZ2dlcnMgdGhlIG5pZ2h0bHkgcGF5bWVudC1yZWNvbmNpbGlhdGlvbiBzd2VlcCIgew0KICAgICAgICAgICAgICAgICAgICAgICAgaW5mcmFzdHJ1Y3R1cmVOb2RlICJOaWdodGx5IGNyb24gcnVsZSIgIkludm9rZXMgdGhlIExhbWJkYSdzIHJlY29uY2lsaWF0aW9uIHBhdGggYXMgdGhlIHdlYmhvb2sgZmFsbGJhY2siDQogICAgICAgICAgICAgICAgICAgIH0NCiAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIkFtYXpvbiBWUEMiICJQcml2YXRlIG5ldHdvcmtpbmciIHsNCiAgICAgICAgICAgICAgICAgICAgICAgIGRlcGxveW1lbnROb2RlICJBbWF6b24gUkRTIFByb3h5IiAiQ29ubmVjdGlvbiBwb29saW5nIiB7DQogICAgICAgICAgICAgICAgICAgICAgICAgICAgZGVwbG95bWVudE5vZGUgIkFtYXpvbiBBdXJvcmEgU2VydmVybGVzcyB2MiAoUG9zdGdyZVNRTCkiICJBdXJvcmEgU2VydmVybGVzcyB2MiIgew0KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBjb250YWluZXJJbnN0YW5jZSBkYXRhYmFzZQ0KICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0NCiAgICAgICAgICAgICAgICAgICAgICAgIH0NCiAgICAgICAgICAgICAgICAgICAgfQ0KICAgICAgICAgICAgICAgIH0NCiAgICAgICAgICAgIH0NCiAgICAgICAgfQ0KICAgIH0NCg0KICAgIHZpZXdzIHsNCiAgICAgICAgc3lzdGVtQ29udGV4dCBpbnZvaWNpbmcgIlN5c3RlbUNvbnRleHQiICJQZW9wbGUgYW5kIGV4dGVybmFsIHN5c3RlbXMgYXJvdW5kIHRoZSBpbnZvaWNpbmcgc3lzdGVtLiIgew0KICAgICAgICAgICAgaW5jbHVkZSAqDQogICAgICAgICAgICBleGNsdWRlIHNlcw0KICAgICAgICAgICAgZXhjbHVkZSBzcGENCiAgICAgICAgfQ0KDQogICAgICAgIGNvbnRhaW5lciBpbnZvaWNpbmcgIkNvbnRhaW5lcnMiICJUaGUgZnJvbnRlbmQsIEFQSSBHYXRld2F5LCBOZXN0SlMgTGFtYmRhLCBhbmQgZGF0YWJhc2UuIiB7DQogICAgICAgICAgICBpbmNsdWRlICoNCiAgICAgICAgfQ0KDQogICAgICAgIGNvbXBvbmVudCBhcGlBcHAgIkNvbXBvbmVudHMiICJNb2R1bGVzIGluc2lkZSB0aGUgTmVzdEpTIEFQSSBhcHBsaWNhdGlvbi4iIHsNCiAgICAgICAgICAgIGluY2x1ZGUgKg0KICAgICAgICAgICAgI2F1dG9sYXlvdXQgbHINCiAgICAgICAgfQ0KDQogICAgICAgICMgLS0tIEFQSSBHYXRld2F5IGNvbmZpZ3VyYWJsZSBpdGVtcyAoZG91YmxlLWNsaWNrIEFQSSBHYXRld2F5IGluIHRoZSBDb250YWluZXJzIHZpZXcgdG8gb3BlbiB0aGlzKSAtLS0NCiAgICAgICAgY29tcG9uZW50IGFwaUdhdGV3YXkgIkFwaUdhdGV3YXlDb25maWciICJNYWluIGNvbmZpZ3VyYWJsZSBpdGVtcyBvZiB0aGUgQVBJIEdhdGV3YXkgZnJvbnQgZG9vci4iIHsNCiAgICAgICAgICAgIGluY2x1ZGUgKg0KICAgICAgICAgICAgYXV0b2xheW91dCB0Yg0KICAgICAgICB9DQoNCiAgICAgICAgIyAtLS0gRGF0YWJhc2UgdGFibGVzIChkb3VibGUtY2xpY2sgdGhlIERhdGFiYXNlIGluIHRoZSBDb250YWluZXJzIHZpZXcgdG8gb3BlbiB0aGlzKSAtLS0NCiAgICAgICAgY29tcG9uZW50IGRhdGFiYXNlICJEYXRhTW9kZWwiICJUaGUgZml2ZSBwcm9qZWN0LWxlZGdlciB0YWJsZXMgYW5kIHRoZWlyIGZvcmVpZ24ga2V5cy4iIHsNCiAgICAgICAgICAgIGluY2x1ZGUgKg0KICAgICAgICB9DQoNCiAgICAgICAgIyAtLS0gQ29kZSBsZXZlbCAoQzQgTDQpOiBkdW1teS9wbGFjZWhvbGRlciBpbWFnZSB2aWV3IGZvciB0aGUgcGF5bWVudCB0YWJsZSAtLS0NCiAgICAgICAgIyBTdHJ1Y3R1cml6ciBoYXMgbm8gbW9kZWwtZHJpdmVuICJjb2RlIiBlbGVtZW50czsgdGhlIGxldmVsLTQgIkNvZGUiIHZpZXcgaXMgYW4NCiAgICAgICAgIyBpbWFnZSB2aWV3IGF0dGFjaGVkIHRvIGEgY29tcG9uZW50LiBUaGlzIGlzIGEgcGxhY2Vob2xkZXIgc3RhbmQtaW4uDQogICAgICAgIGltYWdlIHBheW1lbnRUYmwgIlBheW1lbnRDb2RlIiB7DQogICAgICAgICAgICBpbWFnZSAiaHR0cHM6Ly9wbGFjZWhvbGQuY28vNzIweDQ2MD90ZXh0PXBheW1lbnQrdGFibGUrY29kZS1sZXZlbCsoZHVtbXkpIg0KICAgICAgICAgICAgdGl0bGUgInBheW1lbnQgLSBjb2RlIGxldmVsIChkdW1teSBwbGFjZWhvbGRlcikiDQogICAgICAgIH0NCg0KICAgICAgICBkeW5hbWljIGFwaUFwcCAiQ2FyZFBheW1lbnRDb25maXJtYXRpb24iICJIb3cgYSBjb25maXJtZWQgY2FyZCBwYXltZW50IChTdHJpcGUpIGlzIGFwcGxpZWQgdG8gdGhlIHByb2plY3QuIiB7DQogICAgICAgICAgICBzdHJpcGUgLT4gd2ViaG9va3NDb250cm9sbGVyICJTZW5kcyBzaWduZWQgY2hlY2tvdXQuc2Vzc2lvbi5jb21wbGV0ZWQgd2ViaG9vayINCiAgICAgICAgICAgIHdlYmhvb2tzQ29udHJvbGxlciAtPiBwYXltZW50c01vZHVsZSAiVmVyaWZpZXMgc2lnbmF0dXJlOyByZXNvbHZlcyBwcm9qZWN0IGZyb20gcHJvdmlkZXIgbWV0YWRhdGEiDQogICAgICAgICAgICBwYXltZW50c01vZHVsZSAtPiBwZXJzaXN0ZW5jZSAiSWRlbXBvdGVudCBpbnNlcnQgb2YgcGF5bWVudCBhZ2FpbnN0IHByb2plY3RfaWQgKGRlZHVwZSBvbiBwcm92aWRlcl9ldmVudF9pZCkiDQogICAgICAgICAgICBwYXltZW50c01vZHVsZSAtPiBzZXMgIlNlbmRzIHBheW1lbnQtcmVjZWl2ZWQgZW1haWwgdG8gdGhlIGZyZWVsYW5jZXIgYW5kIGEgcmVjZWlwdCB0byB0aGUgY2xpZW50Ig0KICAgICAgICAgICAgYXV0b2xheW91dCBscg0KICAgICAgICB9DQoNCiAgICAgICAgZHluYW1pYyBhcGlBcHAgIkNyeXB0b1BheW1lbnRDb25maXJtYXRpb24iICJIb3cgYSBjb25maXJtZWQgY3J5cHRvIHBheW1lbnQgKENvaW5iYXNlIENvbW1lcmNlKSBpcyBhcHBsaWVkIHRvIHRoZSBwcm9qZWN0IOKAlCBzeW1tZXRyaWMgdG8gdGhlIGNhcmQgcGF0aC4iIHsNCiAgICAgICAgICAgIGNvaW5iYXNlIC0+IHdlYmhvb2tzQ29udHJvbGxlciAiU2VuZHMgc2lnbmVkIGNoYXJnZTpjb25maXJtZWQgd2ViaG9vayINCiAgICAgICAgICAgIHdlYmhvb2tzQ29udHJvbGxlciAtPiBwYXltZW50c01vZHVsZSAiVmVyaWZpZXMgc2lnbmF0dXJlOyByZXNvbHZlcyBwcm9qZWN0IGZyb20gcHJvdmlkZXIgbWV0YWRhdGEiDQogICAgICAgICAgICBwYXltZW50c01vZHVsZSAtPiBwZXJzaXN0ZW5jZSAiSWRlbXBvdGVudCBpbnNlcnQgb2YgcGF5bWVudCBhZ2FpbnN0IHByb2plY3RfaWQgKGRlZHVwZSBvbiBwcm92aWRlcl9ldmVudF9pZCkiDQogICAgICAgICAgICBwYXltZW50c01vZHVsZSAtPiBzZXMgIlNlbmRzIHBheW1lbnQtcmVjZWl2ZWQgZW1haWwgdG8gdGhlIGZyZWVsYW5jZXIgYW5kIGEgcmVjZWlwdCB0byB0aGUgY2xpZW50Ig0KICAgICAgICAgICAgYXV0b2xheW91dCBscg0KICAgICAgICB9DQoNCiAgICAgICAgZHluYW1pYyBhcGlBcHAgIk1pc3NlZFBheW1lbnRSZWNvbmNpbGlhdGlvbiIgIk5pZ2h0bHkgZmFsbGJhY2sgd2hlbiBhIHdlYmhvb2sgd2FzIG1pc3NlZDogdGhlIHJlY29uY2lsaWF0aW9uIHN3ZWVwIHJlLWluZ2VzdHMgdGhlIHBheW1lbnQgdGhyb3VnaCB0aGUgc2FtZSBpZGVtcG90ZW50IHBhdGguIiB7DQogICAgICAgICAgICByZWNvbmNpbGlhdGlvblNlcnZpY2UgLT4gc3RyaXBlICJMaXN0cyByZWNlbnQgY2hhcmdlcy9ldmVudHMgc2luY2UgdGhlIGxhc3QtcnVuIGN1cnNvciINCiAgICAgICAgICAgIHJlY29uY2lsaWF0aW9uU2VydmljZSAtPiBjb2luYmFzZSAiTGlzdHMgcmVjZW50IGNvbmZpcm1lZCBjaGFyZ2VzIHNpbmNlIHRoZSBsYXN0LXJ1biBjdXJzb3IiDQogICAgICAgICAgICByZWNvbmNpbGlhdGlvblNlcnZpY2UgLT4gcGF5bWVudHNNb2R1bGUgIlJlcGxheXMgYW55IHBheW1lbnQgbm90IGFscmVhZHkgcmVjb3JkZWQgKHJlc29sdmVzIHByb2plY3QgZnJvbSBtZXRhZGF0YSkiDQogICAgICAgICAgICBwYXltZW50c01vZHVsZSAtPiBwZXJzaXN0ZW5jZSAiSWRlbXBvdGVudCBpbnNlcnQgYWdhaW5zdCBwcm9qZWN0X2lkIChkZWR1cGUgb24gcHJvdmlkZXJfZXZlbnRfaWQg4oCUIHNraXBzIG9uZXMgYWxyZWFkeSBpbmdlc3RlZCkiDQogICAgICAgICAgICBwYXltZW50c01vZHVsZSAtPiBzZXMgIlNlbmRzIHBheW1lbnQtcmVjZWl2ZWQgZW1haWwgdG8gdGhlIGZyZWVsYW5jZXIgYW5kIGEgcmVjZWlwdCB0byB0aGUgY2xpZW50Ig0KICAgICAgICAgICAgYXV0b2xheW91dCBscg0KICAgICAgICB9DQoNCiAgICAgICAgc3R5bGVzIHsNCiAgICAgICAgICAgIGVsZW1lbnQgIlBlcnNvbiIgew0KICAgICAgICAgICAgICAgIHNoYXBlIFBlcnNvbg0KICAgICAgICAgICAgICAgIGJhY2tncm91bmQgIzA4NDI3Yg0KICAgICAgICAgICAgICAgIGNvbG9yICNmZmZmZmYNCiAgICAgICAgICAgIH0NCiAgICAgICAgICAgIGVsZW1lbnQgIlNvZnR3YXJlIFN5c3RlbSIgew0KICAgICAgICAgICAgICAgIGJhY2tncm91bmQgIzExNjhiZA0KICAgICAgICAgICAgICAgIGNvbG9yICNmZmZmZmYNCiAgICAgICAgICAgIH0NCiAgICAgICAgICAgIGVsZW1lbnQgIkV4dGVybmFsIiB7DQogICAgICAgICAgICAgICAgYmFja2dyb3VuZCAjOGE4YThhDQogICAgICAgICAgICAgICAgY29sb3IgI2ZmZmZmZg0KICAgICAgICAgICAgfQ0KICAgICAgICAgICAgZWxlbWVudCAiQ29udGFpbmVyIiB7DQogICAgICAgICAgICAgICAgYmFja2dyb3VuZCAjNDM4ZGQ1DQogICAgICAgICAgICAgICAgY29sb3IgI2ZmZmZmZg0KICAgICAgICAgICAgfQ0KICAgICAgICAgICAgZWxlbWVudCAiV2ViQXBwIiB7DQogICAgICAgICAgICAgICAgc2hhcGUgV2ViQnJvd3Nlcg0KICAgICAgICAgICAgfQ0KICAgICAgICAgICAgZWxlbWVudCAiRGF0YWJhc2UiIHsNCiAgICAgICAgICAgICAgICBzaGFwZSBDeWxpbmRlcg0KICAgICAgICAgICAgfQ0KICAgICAgICAgICAgZWxlbWVudCAiQ29tcG9uZW50IiB7DQogICAgICAgICAgICAgICAgYmFja2dyb3VuZCAjODViYmYwDQogICAgICAgICAgICAgICAgY29sb3IgIzAwMDAwMA0KICAgICAgICAgICAgfQ0KICAgICAgICB9DQogICAgfQ0KfQ=="
+  },
+  "views" : {
+    "componentViews" : [ {
+      "containerId" : "14",
+      "description" : "Modules inside the NestJS API application.",
+      "dimensions" : {
+        "height" : 4597,
+        "width" : 4750
+      },
+      "elements" : [ {
+        "id" : "3",
+        "x" : 865,
+        "y" : 3935
+      }, {
+        "id" : "4",
+        "x" : 2505,
+        "y" : 4010
+      }, {
+        "id" : "5",
+        "x" : 205,
+        "y" : 2040
+      }, {
+        "id" : "6",
+        "x" : 4100,
+        "y" : 3795
+      }, {
+        "id" : "15",
+        "x" : 2319,
+        "y" : 183
+      }, {
+        "id" : "16",
+        "x" : 1625,
+        "y" : 320
+      }, {
+        "id" : "17",
+        "x" : 1205,
+        "y" : 1265
+      }, {
+        "id" : "18",
+        "x" : 890,
+        "y" : 310
+      }, {
+        "id" : "19",
+        "x" : 1870,
+        "y" : 3210
+      }, {
+        "id" : "20",
+        "x" : 2815,
+        "y" : 2445
+      }, {
+        "id" : "21",
+        "x" : 1845,
+        "y" : 2775
+      }, {
+        "id" : "22",
+        "x" : 1870,
+        "y" : 1935
+      }, {
+        "id" : "23",
+        "x" : 2265,
+        "y" : 1220
+      }, {
+        "id" : "24",
+        "x" : 3520,
+        "y" : 3080
+      }, {
+        "id" : "25",
+        "x" : 3335,
+        "y" : 1170
+      } ],
+      "externalContainerBoundariesVisible" : false,
+      "key" : "Components",
+      "name" : "Component View: Freelancer Invoicing System - API Application",
+      "order" : 3,
+      "relationships" : [ {
+        "id" : "59"
+      }, {
+        "id" : "60"
+      }, {
+        "id" : "61"
+      }, {
+        "id" : "62"
+      }, {
+        "id" : "63"
+      }, {
+        "id" : "64"
+      }, {
+        "id" : "65"
+      }, {
+        "id" : "66"
+      }, {
+        "id" : "67"
+      }, {
+        "id" : "68"
+      }, {
+        "id" : "69"
+      }, {
+        "id" : "70"
+      }, {
+        "id" : "71"
+      }, {
+        "id" : "72"
+      }, {
+        "id" : "73"
+      }, {
+        "id" : "74"
+      }, {
+        "id" : "75"
+      }, {
+        "id" : "76"
+      }, {
+        "id" : "77"
+      } ]
+    }, {
+      "automaticLayout" : {
+        "applied" : false,
+        "edgeSeparation" : 0,
+        "implementation" : "Graphviz",
+        "nodeSeparation" : 300,
+        "rankDirection" : "TopBottom",
+        "rankSeparation" : 300,
+        "vertices" : false
+      },
+      "containerId" : "9",
+      "description" : "Main configurable items of the API Gateway front door.",
+      "elements" : [ {
+        "id" : "10",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "11",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "12",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "13",
+        "x" : 0,
+        "y" : 0
+      } ],
+      "externalContainerBoundariesVisible" : false,
+      "key" : "ApiGatewayConfig",
+      "name" : "Component View: Freelancer Invoicing System - API Gateway",
+      "order" : 4
+    }, {
+      "containerId" : "25",
+      "description" : "The five project-ledger tables and their foreign keys.",
+      "dimensions" : {
+        "height" : 1413,
+        "width" : 2445
+      },
+      "elements" : [ {
+        "id" : "26",
+        "x" : 239,
+        "y" : 183
+      }, {
+        "id" : "27",
+        "x" : 239,
+        "y" : 638
+      }, {
+        "id" : "28",
+        "x" : 1025,
+        "y" : 500
+      }, {
+        "id" : "29",
+        "x" : 1754,
+        "y" : 188
+      }, {
+        "id" : "30",
+        "x" : 1739,
+        "y" : 658
+      } ],
+      "externalContainerBoundariesVisible" : false,
+      "key" : "DataModel",
+      "name" : "Component View: Freelancer Invoicing System - Database",
+      "order" : 5,
+      "relationships" : [ {
+        "id" : "31"
+      }, {
+        "id" : "32"
+      }, {
+        "id" : "33"
+      }, {
+        "id" : "34"
+      }, {
+        "id" : "35"
+      } ]
+    } ],
+    "configuration" : {
+      "branding" : { },
+      "lastSavedView" : "Components",
+      "metadataSymbols" : "SquareBrackets",
+      "styles" : {
+        "elements" : [ {
+          "background" : "#85bbf0",
+          "color" : "#000000",
+          "tag" : "Component"
+        }, {
+          "background" : "#438dd5",
+          "color" : "#ffffff",
+          "tag" : "Container"
+        }, {
+          "shape" : "Cylinder",
+          "tag" : "Database"
+        }, {
+          "background" : "#8a8a8a",
+          "color" : "#ffffff",
+          "tag" : "External"
+        }, {
+          "background" : "#08427b",
+          "color" : "#ffffff",
+          "shape" : "Person",
+          "tag" : "Person"
+        }, {
+          "background" : "#1168bd",
+          "color" : "#ffffff",
+          "tag" : "Software System"
+        }, {
+          "shape" : "WebBrowser",
+          "tag" : "WebApp"
+        } ]
+      },
+      "terminology" : { }
+    },
+    "containerViews" : [ {
+      "description" : "The frontend, API Gateway, NestJS Lambda, and database.",
+      "dimensions" : {
+        "height" : 2372,
+        "width" : 5139
+      },
+      "elements" : [ {
+        "id" : "1",
+        "x" : 419,
+        "y" : 1070
+      }, {
+        "id" : "2",
+        "x" : 610,
+        "y" : 283
+      }, {
+        "id" : "3",
+        "x" : 4489,
+        "y" : 1075
+      }, {
+        "id" : "4",
+        "x" : 4284,
+        "y" : 1815
+      }, {
+        "id" : "5",
+        "x" : 1495,
+        "y" : 223
+      }, {
+        "id" : "6",
+        "x" : 3384,
+        "y" : 575
+      }, {
+        "id" : "7",
+        "x" : 845,
+        "y" : 1713
+      }, {
+        "id" : "9",
+        "x" : 2005,
+        "y" : 1100
+      }, {
+        "id" : "14",
+        "x" : 2844,
+        "y" : 1085
+      }, {
+        "id" : "25",
+        "x" : 2845,
+        "y" : 1615
+      } ],
+      "externalSoftwareSystemBoundariesVisible" : false,
+      "key" : "Containers",
+      "name" : "Container View: Freelancer Invoicing System",
+      "order" : 2,
+      "relationships" : [ {
+        "id" : "36"
+      }, {
+        "id" : "37"
+      }, {
+        "id" : "39"
+      }, {
+        "id" : "41"
+      }, {
+        "id" : "43"
+      }, {
+        "id" : "44"
+      }, {
+        "id" : "45",
+        "vertices" : [ {
+          "x" : 4089,
+          "y" : 1375
+        } ]
+      }, {
+        "id" : "47",
+        "vertices" : [ {
+          "x" : 3854,
+          "y" : 1810
+        } ]
+      }, {
+        "id" : "49",
+        "vertices" : [ {
+          "x" : 4061,
+          "y" : 1074
+        } ]
+      }, {
+        "id" : "51",
+        "vertices" : [ {
+          "x" : 4024,
+          "y" : 1560
+        } ]
+      }, {
+        "id" : "53"
+      }, {
+        "id" : "55"
+      }, {
+        "id" : "57"
+      }, {
+        "id" : "58"
+      } ],
+      "softwareSystemId" : "8"
+    } ],
+    "dynamicViews" : [ {
+      "automaticLayout" : {
+        "applied" : false,
+        "edgeSeparation" : 0,
+        "implementation" : "Graphviz",
+        "nodeSeparation" : 300,
+        "rankDirection" : "LeftRight",
+        "rankSeparation" : 300,
+        "vertices" : false
+      },
+      "description" : "How a confirmed card payment (Stripe) is applied to the project.",
+      "elementId" : "14",
+      "elements" : [ {
+        "id" : "3",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "5",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "20",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "21",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "23",
+        "x" : 0,
+        "y" : 0
+      } ],
+      "externalBoundariesVisible" : false,
+      "key" : "CardPaymentConfirmation",
+      "name" : "Dynamic View: Freelancer Invoicing System - API Application",
+      "order" : 7,
+      "relationships" : [ {
+        "description" : "Sends signed checkout.session.completed webhook",
+        "id" : "67",
+        "order" : "1",
+        "response" : false
+      }, {
+        "description" : "Verifies signature; resolves project from provider metadata",
+        "id" : "69",
+        "order" : "2",
+        "response" : false
+      }, {
+        "description" : "Idempotent insert of payment against project_id (dedupe on provider_event_id)",
+        "id" : "70",
+        "order" : "3",
+        "response" : false
+      }, {
+        "description" : "Sends payment-received email to the freelancer and a receipt to the client",
+        "id" : "71",
+        "order" : "4",
+        "response" : false
+      } ]
+    }, {
+      "automaticLayout" : {
+        "applied" : false,
+        "edgeSeparation" : 0,
+        "implementation" : "Graphviz",
+        "nodeSeparation" : 300,
+        "rankDirection" : "LeftRight",
+        "rankSeparation" : 300,
+        "vertices" : false
+      },
+      "description" : "How a confirmed crypto payment (Coinbase Commerce) is applied to the project — symmetric to the card path.",
+      "elementId" : "14",
+      "elements" : [ {
+        "id" : "4",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "5",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "20",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "21",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "23",
+        "x" : 0,
+        "y" : 0
+      } ],
+      "externalBoundariesVisible" : false,
+      "key" : "CryptoPaymentConfirmation",
+      "name" : "Dynamic View: Freelancer Invoicing System - API Application",
+      "order" : 8,
+      "relationships" : [ {
+        "description" : "Sends signed charge:confirmed webhook",
+        "id" : "68",
+        "order" : "1",
+        "response" : false
+      }, {
+        "description" : "Verifies signature; resolves project from provider metadata",
+        "id" : "69",
+        "order" : "2",
+        "response" : false
+      }, {
+        "description" : "Idempotent insert of payment against project_id (dedupe on provider_event_id)",
+        "id" : "70",
+        "order" : "3",
+        "response" : false
+      }, {
+        "description" : "Sends payment-received email to the freelancer and a receipt to the client",
+        "id" : "71",
+        "order" : "4",
+        "response" : false
+      } ]
+    }, {
+      "automaticLayout" : {
+        "applied" : false,
+        "edgeSeparation" : 0,
+        "implementation" : "Graphviz",
+        "nodeSeparation" : 300,
+        "rankDirection" : "LeftRight",
+        "rankSeparation" : 300,
+        "vertices" : false
+      },
+      "description" : "Nightly fallback when a webhook was missed: the reconciliation sweep re-ingests the payment through the same idempotent path.",
+      "elementId" : "14",
+      "elements" : [ {
+        "id" : "3",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "4",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "5",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "20",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "22",
+        "x" : 0,
+        "y" : 0
+      }, {
+        "id" : "23",
+        "x" : 0,
+        "y" : 0
+      } ],
+      "externalBoundariesVisible" : false,
+      "key" : "MissedPaymentReconciliation",
+      "name" : "Dynamic View: Freelancer Invoicing System - API Application",
+      "order" : 9,
+      "relationships" : [ {
+        "description" : "Lists recent charges/events since the last-run cursor",
+        "id" : "72",
+        "order" : "1",
+        "response" : false
+      }, {
+        "description" : "Lists recent confirmed charges since the last-run cursor",
+        "id" : "73",
+        "order" : "2",
+        "response" : false
+      }, {
+        "description" : "Replays any payment not already recorded (resolves project from metadata)",
+        "id" : "74",
+        "order" : "3",
+        "response" : false
+      }, {
+        "description" : "Idempotent insert against project_id (dedupe on provider_event_id — skips ones already ingested)",
+        "id" : "70",
+        "order" : "4",
+        "response" : false
+      }, {
+        "description" : "Sends payment-received email to the freelancer and a receipt to the client",
+        "id" : "71",
+        "order" : "5",
+        "response" : false
+      } ]
+    } ],
+    "imageViews" : [ {
+      "content" : "https://placehold.co/720x460?text=payment+table+code-level+(dummy)",
+      "contentType" : "image/svg+xml; charset=utf-8",
+      "elementId" : "30",
+      "key" : "PaymentCode",
+      "name" : "payment - code level (dummy placeholder)",
+      "order" : 6,
+      "title" : "payment - code level (dummy placeholder)"
+    } ],
+    "systemContextViews" : [ {
+      "description" : "People and external systems around the invoicing system.",
+      "dimensions" : {
+        "height" : 1710,
+        "width" : 3850
+      },
+      "elements" : [ {
+        "id" : "1",
+        "x" : 275,
+        "y" : 165
+      }, {
+        "id" : "2",
+        "x" : 295,
+        "y" : 800
+      }, {
+        "id" : "3",
+        "x" : 2940,
+        "y" : 445
+      }, {
+        "id" : "4",
+        "x" : 2740,
+        "y" : 1160
+      }, {
+        "id" : "6",
+        "x" : 2420,
+        "y" : 20
+      }, {
+        "id" : "8",
+        "x" : 1545,
+        "y" : 490
+      } ],
+      "enterpriseBoundaryVisible" : true,
+      "key" : "SystemContext",
+      "name" : "System Context View: Freelancer Invoicing System",
+      "order" : 1,
+      "relationships" : [ {
+        "id" : "38"
+      }, {
+        "id" : "40"
+      }, {
+        "id" : "46",
+        "vertices" : [ {
+          "x" : 2595,
+          "y" : 535
+        } ]
+      }, {
+        "id" : "48",
+        "vertices" : [ {
+          "x" : 2545,
+          "y" : 955
+        } ]
+      }, {
+        "id" : "50",
+        "vertices" : [ {
+          "x" : 2590,
+          "y" : 760
+        } ]
+      }, {
+        "id" : "52",
+        "vertices" : [ {
+          "x" : 2350,
+          "y" : 1185
+        } ]
+      }, {
+        "id" : "56"
+      } ],
+      "softwareSystemId" : "8"
+    } ]
+  }
+}

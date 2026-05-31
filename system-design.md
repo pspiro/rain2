@@ -123,9 +123,7 @@ The **project is where balance lives** (computed, never stored, like invoice tot
 | Column                      | Type                          | Notes                                                       |
 | --------------------------- | ----------------------------- | ----------------------------------------------------------- |
 | `id`                        | UUID PK                       |                                                             |
-| `freelancer_id`             | UUID FK → freelancer NOT NULL |                                                             |
-| `project_id`                | UUID FK → project NOT NULL    | each invoice is tied to exactly one project                 |
-| `client_id`                 | UUID FK → client NOT NULL     | derivable via project; kept for query convenience           |
+| `project_id`                | UUID FK → project NOT NULL    | each invoice is tied to exactly one project; freelancer and client are reached via the project (not stored on the invoice) |
 | `invoice_date`              | date NOT NULL                 | the date on the invoice                                     |
 | `line_items`                | JSONB NOT NULL                | array of line items (see below); ≥ 1 required               |
 | `tax_rate`                  | numeric(6,4) NOT NULL DEFAULT 0 | applied to the pre-tax total (e.g. `0.0825`); defaults to 0 |
@@ -161,7 +159,9 @@ where `Σ payments` is a single `SELECT SUM(amount) FROM payment WHERE project_i
 
 Freelancer-views-client-payments query: join `payment → project → client`, filter by `client_id`, scoped to the freelancer.  
 
-Payment-applied logic (provider-agnostic). On either provider's webhook → verify signature → idempotent check (`provider_event_id`, dedupe replays) → resolve the project (via `project_id` in provider metadata) → insert the payment row against `project_id` → email the freelancer (payment received) and the client (a "payment received" receipt). That's it: no status recompute, no allocation pass. Card and crypto payments simply sum into the project balance. **Refunds, chargebacks, and disputes are not modeled yet (known TODO);** when added, a reversing negative `payment` row would raise the balance.  
+Payment-applied logic (provider-agnostic). On either provider's webhook → verify signature → idempotent check (`provider_event_id`, dedupe replays) → resolve the project (via `project_id` in provider metadata) → insert the payment row against `project_id` → email the freelancer (payment received) and the client (a "payment received" receipt). That's it: no status recompute, no allocation pass. Card and crypto payments simply sum into the project balance. **Refunds, chargebacks, and disputes are not modeled yet (known TODO);** when added, a reversing negative `payment` row would raise the balance.
+
+**Reconciliation (webhook fallback).** Webhooks are the *fast* path, not the *only* path. A **nightly scheduled job** (EventBridge cron → the same Nest app) lists each provider's recent transactions — Stripe `checkout.session.completed` events / charges and Coinbase confirmed charges, since a stored last-run cursor — and feeds any payment **not already recorded** through the *same* idempotent application path (resolve `project_id` from metadata → insert → email), deduped on `provider_event_id`. So a webhook that was missed or permanently failed is picked up on the next run and inserted **exactly once**; a payment already recorded by webhook is simply skipped. This needs **no** stored `stripe_session_id` / `coinbase_charge_id` — the provider list APIs return the event id and the `project_id` metadata — only a small last-run cursor (e.g. an SSM parameter or a one-row table). Cadence is tunable (more frequent if the missed-payment window must be tighter); nightly is the baseline.  
 
 > **Concurrency.** Because a payment is a plain idempotent insert and the balance is computed on read (never stored), two webhooks for the same project need no serialization — there is no shared mutable total to protect. The `UNIQUE (provider_event_id)` constraint alone guarantees exactly-once ingest under replays and races.  
 
@@ -359,12 +359,13 @@ Secrets (documented in README): AWS role ARN, Stripe secret key \+ webhook signi
 ### Phase 4 — Webhooks \+ payment application
 
 * `POST /webhooks/stripe` and `POST /webhooks/coinbase`: verify signature → resolve the project via metadata → idempotent insert of the payment against `project_id` (provider-agnostic) → email the freelancer (payment received) and the client (payment receipt). No allocation, no status recompute.  
-* Test hardest: replays (dedupe on `provider_event_id`), multiple payments summing into the project balance, overpayment leaving negative (credit) balance, mixed card+crypto, both providers, concurrent webhooks on one project (no lost inserts).
+* **Nightly reconciliation sweep:** an EventBridge-scheduled job lists each provider's recent transactions (since a stored cursor) and replays any **missed** payments through the same idempotent insert path — the webhook fallback. Stores only a last-run cursor; relies on `provider_event_id` for exactly-once, so it never double-counts a payment a webhook already recorded.
+* Test hardest: replays (dedupe on `provider_event_id`), multiple payments summing into the project balance, overpayment leaving negative (credit) balance, mixed card+crypto, both providers, concurrent webhooks on one project (no lost inserts), and **reconciliation re-inserting a missed payment exactly once / skipping ones already ingested**.
 
 ### Phase 5 — Infra (CDK TypeScript)
 
 * One CDK **app** with **two stacks**, deployable independently (`cdk deploy ApiStack` / `cdk deploy FrontendStack`):
-  * **ApiStack** — all API-side infra: API Gateway (proxy integration) with a **stage-level default throttle (20 req/s, burst 40)** applied to all routes as a global rate limit, single Nest Lambda, provisioned concurrency \= 1 (version/alias), RDS Proxy, SES. **This stack owns the shared Route 53 hosted zone for `rain-spiro-demo.click`**, the **ACM cert**, and the **API Gateway custom domain `api.rain-spiro-demo.click`**. Api-key auth is a NestJS guard (validates `x-api-key` against `api_key_hash`), not API Gateway usage plans; the Nest app enables **CORS** for the SPA origin.
+  * **ApiStack** — all API-side infra: API Gateway (proxy integration) with a **stage-level default throttle (20 req/s, burst 40)** applied to all routes as a global rate limit, single Nest Lambda, provisioned concurrency \= 1 (version/alias), RDS Proxy, SES, and an **EventBridge (Scheduler) nightly cron** that triggers the payment-reconciliation sweep (invokes the same Lambda). **This stack owns the shared Route 53 hosted zone for `rain-spiro-demo.click`**, the **ACM cert**, and the **API Gateway custom domain `api.rain-spiro-demo.click`**. Api-key auth is a NestJS guard (validates `x-api-key` against `api_key_hash`), not API Gateway usage plans; the Nest app enables **CORS** for the SPA origin.
   * **FrontendStack** — **imports the hosted zone from ApiStack** (a cross-stack reference, auto-wired by CDK since they share one app) and adds the **apex A record `rain-spiro-demo.click` → the Lightsail static IP**. The Lightsail instance + nginx that actually serve the React bundle are provisioned **outside CDK** (the frontend is demo-only and intentionally light on infra). There is **no S3/CloudFront**.
 
 **Operational notes (two-stack wiring):**

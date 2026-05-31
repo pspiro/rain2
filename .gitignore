@@ -1,1 +1,34 @@
 .obsidian/
+.structurizr/
+
+# dependencies
+node_modules/
+.pnpm-store/
+
+# build output
+dist/
+build/
+*.tsbuildinfo
+
+# prisma generated client
+packages/backend/src/generated/
+packages/backend/prisma/generated/
+
+# cdk
+packages/infra/cdk.out/
+
+# generated openapi (CI regenerates for the oasdiff gate)
+openapi.generated.json
+
+# env / secrets
+.env
+.env.*
+!.env.example
+
+# logs
+*.log
+npm-debug.log*
+
+# os
+.DS_Store
+Thumbs.db

@@ -1,0 +1,104 @@
+// Prisma schema mirroring system-design.md §4 and openapi.yaml.
+// Money is numeric(18,2) (Prisma Decimal). All PKs are uuid (gen_random_uuid()).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Freelancer {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email      String   @unique
+  name       String
+  apiKeyHash String   @map("api_key_hash")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  clients  Client[]
+  projects Project[]
+
+  @@map("freelancer")
+}
+
+model Client {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  freelancerId String   @map("freelancer_id") @db.Uuid
+  email        String   @unique
+  name         String
+  apiKeyHash   String   @map("api_key_hash")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  freelancer Freelancer @relation(fields: [freelancerId], references: [id], onDelete: Cascade)
+  projects   Project[]
+
+  @@index([freelancerId])
+  @@map("client")
+}
+
+model Project {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  freelancerId      String    @map("freelancer_id") @db.Uuid
+  clientId          String    @map("client_id") @db.Uuid
+  name              String
+  description       String?
+  dateStarted       DateTime? @map("date_started") @db.Date
+  estimatedAmount   Decimal?  @map("estimated_amount") @db.Decimal(18, 2)
+  notToExceedAmount Decimal?  @map("not_to_exceed_amount") @db.Decimal(18, 2)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  freelancer Freelancer @relation(fields: [freelancerId], references: [id], onDelete: Cascade)
+  client     Client     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  invoices   Invoice[]
+  payments   Payment[]
+
+  @@index([freelancerId])
+  @@index([clientId])
+  @@map("project")
+}
+
+model Invoice {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId   String   @map("project_id") @db.Uuid
+  status      String // 'created' | 'sent'
+  invoiceDate DateTime @map("invoice_date") @db.Date
+  taxRate     Decimal  @default(0) @map("tax_rate") @db.Decimal(6, 4)
+  // Array of { date, description, hours, rate }
+  lineItems   Json     @map("line_items")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // freelancer + client are reached via project (not stored on the invoice).
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@map("invoice")
+}
+
+model Payment {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId       String   @map("project_id") @db.Uuid
+  provider        String // 'stripe' | 'coinbase'
+  method          String // 'card' | 'crypto'
+  amount          Decimal  @db.Decimal(18, 2)
+  currency        String   @default("USD")
+  providerEventId String   @unique @map("provider_event_id")
+  txHash          String?  @map("tx_hash")
+  receivedAt      DateTime @default(now()) @map("received_at") @db.Timestamptz(6)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@map("payment")
+}
+
+// Single-row-per-provider cursor for the nightly reconciliation sweep. Avoids
+// storing any session/charge ids — see system-design §4.
+model ReconciliationCursor {
+  provider String   @id // 'stripe' | 'coinbase'
+  lastRun  DateTime @map("last_run") @db.Timestamptz(6)
+
+  @@map("reconciliation_cursor")
+}

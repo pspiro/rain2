@@ -699,9 +699,21 @@ components:
       type: object
       properties:
         id: { type: string, format: uuid }
-        freelancerId: { type: string, format: uuid }
+        freelancerId:
+          type: string
+          format: uuid
+          readOnly: true
+          description: >-
+            The owning freelancer. Not stored on the invoice row — derived from the
+            invoice's project (invoice → project → freelancer).
         projectId: { type: string, format: uuid }
-        clientId: { type: string, format: uuid }
+        clientId:
+          type: string
+          format: uuid
+          readOnly: true
+          description: >-
+            The owning client. Not stored on the invoice row — derived from the
+            invoice's project (invoice → project → client).
         invoiceDate: { type: string, format: date }
         lineItems:
           type: array

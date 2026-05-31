@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @rain2/shared build
+      - run: pnpm --filter @rain2/backend prisma:generate
+      - run: pnpm --filter @rain2/backend typecheck
+      - run: pnpm --filter @rain2/frontend typecheck
+      - run: pnpm --filter @rain2/frontend lint
+      # Unit + component (component uses Testcontainers; Docker is available on
+      # the GitHub runner).
+      - run: pnpm --filter @rain2/backend test:unit
+      - run: pnpm --filter @rain2/backend test:component
+
+  api-contract:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @rain2/shared build
+      - run: pnpm --filter @rain2/backend prisma:generate
+      - run: pnpm --filter @rain2/backend generate:openapi
+      # oasdiff: a breaking change fails the build unless the major version bumped.
+      - name: Diff OpenAPI
+        run: |
+          go install github.com/tufin/oasdiff@latest || true
+          $(go env GOPATH)/bin/oasdiff breaking openapi.yaml openapi.generated.json || \
+            (echo "Breaking API change — bump the major version (ADR-002)"; exit 1)
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: [test, api-contract]
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+      - run: pnpm --filter @rain2/infra synth
+      - run: pnpm --filter @rain2/infra deploy -- --require-approval never

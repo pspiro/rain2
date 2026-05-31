@@ -1,0 +1,25 @@
+{
+  "name": "rain2",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Freelancer invoicing & payment system (pnpm TypeScript monorepo)",
+  "packageManager": "pnpm@10.18.2",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "pnpm --filter @rain2/shared build && pnpm --filter @rain2/backend build && pnpm --filter @rain2/frontend build && pnpm --filter @rain2/infra build",
+    "build:shared": "pnpm --filter @rain2/shared build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter @rain2/backend test",
+    "test:unit": "pnpm --filter @rain2/backend test:unit",
+    "test:component": "pnpm --filter @rain2/backend test:component",
+    "seed": "pnpm --filter @rain2/backend seed",
+    "dev:backend": "pnpm --filter @rain2/backend start:dev",
+    "dev:frontend": "pnpm --filter @rain2/frontend dev",
+    "lint": "pnpm -r lint"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3"
+  }
+}
