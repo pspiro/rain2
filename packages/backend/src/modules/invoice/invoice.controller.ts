@@ -1,4 +1,5 @@
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { ApiTags, ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
 import type { Invoice } from '@rain2/shared';
 import { CurrentPrincipal } from '../../auth/auth.decorators';
 import type { Principal } from '../../auth/principal';
@@ -7,15 +8,18 @@ import {
   UpdateInvoiceDto,
   SendInvoiceDto,
   ClientProjectFilterQueryDto,
+  InvoiceDto,
 } from '../../common/dto';
 import { InvoiceService } from './invoice.service';
 
+@ApiTags('Invoices')
 @Controller()
 export class InvoiceController {
   constructor(private readonly invoices: InvoiceService) {}
 
   @Post('create-invoice')
   @HttpCode(201)
+  @ApiCreatedResponse({ type: InvoiceDto })
   create(
     @CurrentPrincipal() principal: Principal,
     @Body() body: CreateInvoiceDto,
@@ -24,6 +28,7 @@ export class InvoiceController {
   }
 
   @Get('get-invoices')
+  @ApiOkResponse({ type: InvoiceDto, isArray: true })
   list(
     @CurrentPrincipal() principal: Principal,
     @Query() query: ClientProjectFilterQueryDto,
@@ -32,6 +37,7 @@ export class InvoiceController {
   }
 
   @Get('get-invoice/:id')
+  @ApiOkResponse({ type: InvoiceDto })
   get(
     @CurrentPrincipal() principal: Principal,
     @Param('id', ParseUUIDPipe) id: string,
@@ -41,6 +47,7 @@ export class InvoiceController {
 
   @Post('send-invoice')
   @HttpCode(200)
+  @ApiOkResponse({ type: InvoiceDto })
   send(
     @CurrentPrincipal() principal: Principal,
     @Body() body: SendInvoiceDto,
@@ -50,6 +57,7 @@ export class InvoiceController {
 
   @Post('update-invoice')
   @HttpCode(200)
+  @ApiOkResponse({ type: InvoiceDto })
   update(
     @CurrentPrincipal() principal: Principal,
     @Body() body: UpdateInvoiceDto,

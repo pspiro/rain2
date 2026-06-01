@@ -1,0 +1,199 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1020" height="600" viewBox="0 0 1020 600" font-family="Segoe UI, system-ui, sans-serif">
+<defs>
+  <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%">
+    <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#1a1a1a" flood-opacity="0.14"/>
+  </filter>
+  <marker id="many" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="13" markerHeight="13" orient="auto">
+    <path d="M13,7 L1,1 M13,7 L1,7 M13,7 L1,13" fill="none" stroke="#5a6470" stroke-width="1.4"/>
+  </marker>
+  <marker id="one" viewBox="0 0 14 14" refX="1" refY="7" markerWidth="13" markerHeight="13" orient="auto">
+    <path d="M6,2 L6,12" fill="none" stroke="#5a6470" stroke-width="1.6"/>
+  </marker>
+  <marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+    <path d="M1,1 L10,6 L1,11 z" fill="#5a6470"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="1020" height="600" fill="#fbfcfd"/>
+<text x="510.0" y="28" text-anchor="middle" font-size="18" font-weight="700" fill="#1a1a1a">rain2 — Data Model (5 tables)</text>
+<path d="M40,84.0 H22 V348.0 H40" fill="none" stroke="#8a93a0" stroke-width="1.6" marker-start="url(#one)" marker-end="url(#many)"/><rect x="13" y="207.0" width="18" height="18" rx="9" fill="#fff" stroke="#8a93a0"/><text x="22" y="217.0" text-anchor="middle" dominant-baseline="middle" font-size="10" font-weight="700" fill="#5a6470">1·N</text>
+<path d="M290,84.0 H340.0 V218.0 H390" fill="none" stroke="#8a93a0" stroke-width="1.6" marker-start="url(#one)" marker-end="url(#many)"/>
+<rect x="331.0" y="142.0" width="18" height="18" rx="9" fill="#ffffff" stroke="#8a93a0" stroke-width="1"/>
+<text x="340.0" y="152.0" text-anchor="middle" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="10" font-weight="700" fill="#5a6470">1·N</text>
+<path d="M390,242.0 H340.0 V324.0 H290" fill="none" stroke="#8a93a0" stroke-width="1.6" marker-end="url(#arrow)"/><rect x="331.0" y="274.0" width="18" height="18" rx="9" fill="#fff" stroke="#8a93a0"/><text x="340.0" y="284.0" text-anchor="middle" dominant-baseline="middle" font-size="10" font-weight="700" fill="#5a6470">1·1</text>
+<path d="M640,194.0 H690.0 V108.0 H740" fill="none" stroke="#8a93a0" stroke-width="1.6" marker-start="url(#one)" marker-end="url(#many)"/>
+<rect x="681.0" y="142.0" width="18" height="18" rx="9" fill="#ffffff" stroke="#8a93a0" stroke-width="1"/>
+<text x="690.0" y="152.0" text-anchor="middle" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="10" font-weight="700" fill="#5a6470">1·N</text>
+<path d="M640,386.0 H690.0 V398.0 H740" fill="none" stroke="#8a93a0" stroke-width="1.6" marker-start="url(#one)" marker-end="url(#many)"/>
+<rect x="681.0" y="383.0" width="18" height="18" rx="9" fill="#ffffff" stroke="#8a93a0" stroke-width="1"/>
+<text x="690.0" y="393.0" text-anchor="middle" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="10" font-weight="700" fill="#5a6470">1·N</text>
+<g>
+<rect x="40" y="40" width="250" height="152" rx="10" fill="#ffffff" stroke="#2d6cdf" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M40,50 a10,10 0 0 1 10,-10 h230 a10,10 0 0 1 10,10 v22 h-250 z" fill="#2d6cdf"/>
+<text x="165.0" y="57.0" text-anchor="middle" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="15" font-weight="700" fill="#ffffff">freelancer</text>
+<text x="52" y="85.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="700" fill="#1a1a1a" text-decoration="underline">id</text>
+<rect x="252" y="76" width="26" height="16" rx="3" fill="#b8860b" fill-opacity="0.10" stroke="#b8860b" stroke-width="0.8"/>
+<text x="265" y="85.0" text-anchor="middle" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="9" font-weight="700" fill="#b8860b">PK</text>
+<text x="242" y="85.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">uuid</text>
+<line x1="40" y1="72" x2="290" y2="72" stroke="#2d6cdf" stroke-width="1"/>
+<rect x="40" y="96" width="250" height="24" fill="#f7f8fa"/>
+<text x="52" y="109.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a" text-decoration="underline">email</text>
+<rect x="252" y="100" width="26" height="16" rx="3" fill="#9333a8" fill-opacity="0.10" stroke="#9333a8" stroke-width="0.8"/>
+<text x="265" y="109.0" text-anchor="middle" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="9" font-weight="700" fill="#9333a8">UQ</text>
+<text x="242" y="109.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">text</text>
+<text x="52" y="133.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a">name</text>
+<text x="272" y="133.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">text</text>
+<rect x="40" y="144" width="250" height="24" fill="#f7f8fa"/>
+<text x="52" y="157.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a">api_key_hash</text>
+<text x="272" y="157.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">text</text>
+<text x="52" y="181.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a">created_at</text>
+<text x="272" y="181.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">timestamptz</text>
+</g>
+<g>
+<rect x="40" y="280" width="250" height="176" rx="10" fill="#ffffff" stroke="#6a4ddb" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M40,290 a10,10 0 0 1 10,-10 h230 a10,10 0 0 1 10,10 v22 h-250 z" fill="#6a4ddb"/>
+<text x="165.0" y="297.0" text-anchor="middle" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="15" font-weight="700" fill="#ffffff">client</text>
+<text x="52" y="325.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="700" fill="#1a1a1a" text-decoration="underline">id</text>
+<rect x="252" y="316" width="26" height="16" rx="3" fill="#b8860b" fill-opacity="0.10" stroke="#b8860b" stroke-width="0.8"/>
+<text x="265" y="325.0" text-anchor="middle" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="9" font-weight="700" fill="#b8860b">PK</text>
+<text x="242" y="325.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">uuid</text>
+<line x1="40" y1="312" x2="290" y2="312" stroke="#6a4ddb" stroke-width="1"/>
+<rect x="40" y="336" width="250" height="24" fill="#f7f8fa"/>
+<text x="52" y="349.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a">freelancer_id</text>
+<rect x="252" y="340" width="26" height="16" rx="3" fill="#2d6cdf" fill-opacity="0.10" stroke="#2d6cdf" stroke-width="0.8"/>
+<text x="265" y="349.0" text-anchor="middle" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="9" font-weight="700" fill="#2d6cdf">FK</text>
+<text x="242" y="349.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">uuid</text>
+<text x="52" y="373.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a" text-decoration="underline">email</text>
+<rect x="252" y="364" width="26" height="16" rx="3" fill="#9333a8" fill-opacity="0.10" stroke="#9333a8" stroke-width="0.8"/>
+<text x="265" y="373.0" text-anchor="middle" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="9" font-weight="700" fill="#9333a8">UQ</text>
+<text x="242" y="373.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">text</text>
+<rect x="40" y="384" width="250" height="24" fill="#f7f8fa"/>
+<text x="52" y="397.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a">name</text>
+<text x="272" y="397.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">text</text>
+<text x="52" y="421.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a">api_key_hash</text>
+<text x="272" y="421.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">text</text>
+<rect x="40" y="432" width="250" height="24" fill="#f7f8fa"/>
+<text x="52" y="445.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a">created_at</text>
+<text x="272" y="445.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">timestamptz</text>
+</g>
+<g>
+<rect x="390" y="150" width="250" height="248" rx="10" fill="#ffffff" stroke="#18935b" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M390,160 a10,10 0 0 1 10,-10 h230 a10,10 0 0 1 10,10 v22 h-250 z" fill="#18935b"/>
+<text x="515.0" y="167.0" text-anchor="middle" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="15" font-weight="700" fill="#ffffff">project</text>
+<text x="402" y="195.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="700" fill="#1a1a1a" text-decoration="underline">id</text>
+<rect x="602" y="186" width="26" height="16" rx="3" fill="#b8860b" fill-opacity="0.10" stroke="#b8860b" stroke-width="0.8"/>
+<text x="615" y="195.0" text-anchor="middle" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="9" font-weight="700" fill="#b8860b">PK</text>
+<text x="592" y="195.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">uuid</text>
+<line x1="390" y1="182" x2="640" y2="182" stroke="#18935b" stroke-width="1"/>
+<rect x="390" y="206" width="250" height="24" fill="#f7f8fa"/>
+<text x="402" y="219.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a">freelancer_id</text>
+<rect x="602" y="210" width="26" height="16" rx="3" fill="#2d6cdf" fill-opacity="0.10" stroke="#2d6cdf" stroke-width="0.8"/>
+<text x="615" y="219.0" text-anchor="middle" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="9" font-weight="700" fill="#2d6cdf">FK</text>
+<text x="592" y="219.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">uuid</text>
+<text x="402" y="243.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a">client_id</text>
+<rect x="602" y="234" width="26" height="16" rx="3" fill="#2d6cdf" fill-opacity="0.10" stroke="#2d6cdf" stroke-width="0.8"/>
+<text x="615" y="243.0" text-anchor="middle" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="9" font-weight="700" fill="#2d6cdf">FK</text>
+<text x="592" y="243.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">uuid</text>
+<rect x="390" y="254" width="250" height="24" fill="#f7f8fa"/>
+<text x="402" y="267.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a">name</text>
+<text x="622" y="267.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">text</text>
+<text x="402" y="291.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a">description</text>
+<rect x="602" y="282" width="26" height="16" rx="3" fill="#9aa0a6" fill-opacity="0.10" stroke="#9aa0a6" stroke-width="0.8"/>
+<text x="615" y="291.0" text-anchor="middle" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="9" font-weight="700" fill="#9aa0a6">NULL</text>
+<text x="592" y="291.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">text</text>
+<rect x="390" y="302" width="250" height="24" fill="#f7f8fa"/>
+<text x="402" y="315.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a">date_started</text>
+<rect x="602" y="306" width="26" height="16" rx="3" fill="#9aa0a6" fill-opacity="0.10" stroke="#9aa0a6" stroke-width="0.8"/>
+<text x="615" y="315.0" text-anchor="middle" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="9" font-weight="700" fill="#9aa0a6">NULL</text>
+<text x="592" y="315.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">date</text>
+<text x="402" y="339.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a">estimated_amount</text>
+<rect x="602" y="330" width="26" height="16" rx="3" fill="#9aa0a6" fill-opacity="0.10" stroke="#9aa0a6" stroke-width="0.8"/>
+<text x="615" y="339.0" text-anchor="middle" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="9" font-weight="700" fill="#9aa0a6">NULL</text>
+<text x="592" y="339.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">numeric(18,2)</text>
+<rect x="390" y="350" width="250" height="24" fill="#f7f8fa"/>
+<text x="402" y="363.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a">not_to_exceed_amount</text>
+<rect x="602" y="354" width="26" height="16" rx="3" fill="#9aa0a6" fill-opacity="0.10" stroke="#9aa0a6" stroke-width="0.8"/>
+<text x="615" y="363.0" text-anchor="middle" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="9" font-weight="700" fill="#9aa0a6">NULL</text>
+<text x="592" y="363.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">numeric(18,2)</text>
+<text x="402" y="387.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a">created_at</text>
+<text x="622" y="387.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">timestamptz</text>
+</g>
+<g>
+<rect x="740" y="40" width="250" height="224" rx="10" fill="#ffffff" stroke="#c2700e" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M740,50 a10,10 0 0 1 10,-10 h230 a10,10 0 0 1 10,10 v22 h-250 z" fill="#c2700e"/>
+<text x="865.0" y="57.0" text-anchor="middle" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="15" font-weight="700" fill="#ffffff">invoice</text>
+<text x="752" y="85.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="700" fill="#1a1a1a" text-decoration="underline">id</text>
+<rect x="952" y="76" width="26" height="16" rx="3" fill="#b8860b" fill-opacity="0.10" stroke="#b8860b" stroke-width="0.8"/>
+<text x="965" y="85.0" text-anchor="middle" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="9" font-weight="700" fill="#b8860b">PK</text>
+<text x="942" y="85.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">uuid</text>
+<line x1="740" y1="72" x2="990" y2="72" stroke="#c2700e" stroke-width="1"/>
+<rect x="740" y="96" width="250" height="24" fill="#f7f8fa"/>
+<text x="752" y="109.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a">project_id</text>
+<rect x="952" y="100" width="26" height="16" rx="3" fill="#2d6cdf" fill-opacity="0.10" stroke="#2d6cdf" stroke-width="0.8"/>
+<text x="965" y="109.0" text-anchor="middle" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="9" font-weight="700" fill="#2d6cdf">FK</text>
+<text x="942" y="109.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">uuid</text>
+<text x="752" y="133.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a">status</text>
+<text x="972" y="133.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">text</text>
+<rect x="740" y="144" width="250" height="24" fill="#f7f8fa"/>
+<text x="752" y="157.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a">invoice_date</text>
+<text x="972" y="157.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">date</text>
+<text x="752" y="181.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a">tax_rate</text>
+<text x="972" y="181.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">numeric(6,4)</text>
+<rect x="740" y="192" width="250" height="24" fill="#f7f8fa"/>
+<text x="752" y="205.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a">line_items</text>
+<text x="972" y="205.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">jsonb</text>
+<text x="752" y="229.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a">created_at</text>
+<text x="972" y="229.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">timestamptz</text>
+<rect x="740" y="240" width="250" height="24" fill="#f7f8fa"/>
+<text x="752" y="253.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a">updated_at</text>
+<text x="972" y="253.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">timestamptz</text>
+</g>
+<g>
+<rect x="740" y="330" width="250" height="248" rx="10" fill="#ffffff" stroke="#b5295b" stroke-width="1.5" filter="url(#shadow)"/>
+<path d="M740,340 a10,10 0 0 1 10,-10 h230 a10,10 0 0 1 10,10 v22 h-250 z" fill="#b5295b"/>
+<text x="865.0" y="347.0" text-anchor="middle" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="15" font-weight="700" fill="#ffffff">payment</text>
+<text x="752" y="375.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="700" fill="#1a1a1a" text-decoration="underline">id</text>
+<rect x="952" y="366" width="26" height="16" rx="3" fill="#b8860b" fill-opacity="0.10" stroke="#b8860b" stroke-width="0.8"/>
+<text x="965" y="375.0" text-anchor="middle" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="9" font-weight="700" fill="#b8860b">PK</text>
+<text x="942" y="375.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">uuid</text>
+<line x1="740" y1="362" x2="990" y2="362" stroke="#b5295b" stroke-width="1"/>
+<rect x="740" y="386" width="250" height="24" fill="#f7f8fa"/>
+<text x="752" y="399.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a">project_id</text>
+<rect x="952" y="390" width="26" height="16" rx="3" fill="#2d6cdf" fill-opacity="0.10" stroke="#2d6cdf" stroke-width="0.8"/>
+<text x="965" y="399.0" text-anchor="middle" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="9" font-weight="700" fill="#2d6cdf">FK</text>
+<text x="942" y="399.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">uuid</text>
+<text x="752" y="423.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a">provider</text>
+<text x="972" y="423.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">text</text>
+<rect x="740" y="434" width="250" height="24" fill="#f7f8fa"/>
+<text x="752" y="447.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a">method</text>
+<text x="972" y="447.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">text</text>
+<text x="752" y="471.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a">amount</text>
+<text x="972" y="471.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">numeric(18,2)</text>
+<rect x="740" y="482" width="250" height="24" fill="#f7f8fa"/>
+<text x="752" y="495.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a">currency</text>
+<text x="972" y="495.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">text</text>
+<text x="752" y="519.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a" text-decoration="underline">provider_event_id</text>
+<rect x="952" y="510" width="26" height="16" rx="3" fill="#9333a8" fill-opacity="0.10" stroke="#9333a8" stroke-width="0.8"/>
+<text x="965" y="519.0" text-anchor="middle" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="9" font-weight="700" fill="#9333a8">UQ</text>
+<text x="942" y="519.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">text</text>
+<rect x="740" y="530" width="250" height="24" fill="#f7f8fa"/>
+<text x="752" y="543.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a">tx_hash</text>
+<rect x="952" y="534" width="26" height="16" rx="3" fill="#9aa0a6" fill-opacity="0.10" stroke="#9aa0a6" stroke-width="0.8"/>
+<text x="965" y="543.0" text-anchor="middle" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="9" font-weight="700" fill="#9aa0a6">NULL</text>
+<text x="942" y="543.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">text</text>
+<text x="752" y="567.0" dominant-baseline="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="400" fill="#1a1a1a">received_at</text>
+<text x="972" y="567.0" text-anchor="end" dominant-baseline="middle" font-family="Consolas, monospace" font-size="10.5" fill="#6a7280">timestamptz</text>
+</g>
+<text x="40" y="575" dominant-baseline="middle" font-size="11" font-weight="700" fill="#6a7280">Legend:</text>
+<rect x="100" y="566" width="26" height="16" rx="3" fill="#b8860b" fill-opacity="0.10" stroke="#b8860b" stroke-width="0.8"/>
+<text x="113" y="575" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" fill="#b8860b">PK</text>
+<text x="132" y="575" dominant-baseline="middle" font-size="11" fill="#6a7280">primary key</text>
+<rect x="259" y="566" width="26" height="16" rx="3" fill="#2d6cdf" fill-opacity="0.10" stroke="#2d6cdf" stroke-width="0.8"/>
+<text x="272" y="575" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" fill="#2d6cdf">FK</text>
+<text x="291" y="575" dominant-baseline="middle" font-size="11" fill="#6a7280">foreign key</text>
+<rect x="418" y="566" width="26" height="16" rx="3" fill="#9333a8" fill-opacity="0.10" stroke="#9333a8" stroke-width="0.8"/>
+<text x="431" y="575" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" fill="#9333a8">UQ</text>
+<text x="450" y="575" dominant-baseline="middle" font-size="11" fill="#6a7280">unique</text>
+<rect x="532" y="566" width="26" height="16" rx="3" fill="#9aa0a6" fill-opacity="0.10" stroke="#9aa0a6" stroke-width="0.8"/>
+<text x="545" y="575" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" fill="#9aa0a6">NULL</text>
+<text x="564" y="575" dominant-baseline="middle" font-size="11" fill="#6a7280">nullable</text>
+</svg>

@@ -21,4 +21,22 @@ export class MetricsService {
   readonly webhooksDuplicate: Counter = this.meter.createCounter('webhooks.duplicate', {
     description: 'Idempotent webhook replays caught',
   });
+  readonly checkoutsCreated: Counter = this.meter.createCounter('checkouts.created', {
+    description: 'Hosted checkout sessions/charges created, by provider and method',
+  });
+  readonly invoicesCreated: Counter = this.meter.createCounter('invoices.created', {
+    description: 'Invoices created (draft)',
+  });
+  readonly emailsSent: Counter = this.meter.createCounter('emails.sent', {
+    description: 'Transactional emails sent, by kind',
+  });
+  readonly emailsFailed: Counter = this.meter.createCounter('emails.failed', {
+    description: 'Transactional emails that failed to send, by kind',
+  });
+  readonly webhooksRejected: Counter = this.meter.createCounter('webhooks.rejected', {
+    description: 'Webhooks rejected (bad/missing signature or unparseable body), by provider',
+  });
+  readonly reconciliationRecovered: Counter = this.meter.createCounter('reconciliation.recovered', {
+    description: 'Missed payments recovered by the nightly sweep, by provider',
+  });
 }

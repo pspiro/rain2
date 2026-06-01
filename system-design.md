@@ -3,6 +3,7 @@ Content is user-generated and unverified.
 # Freelancer Invoicing System — Design & Implementation Plan
 
 This document holds the specification, the implementation plan, and the architecture decision records for a freelancer invoicing system where a freelancer sends invoices and clients pay online by card or crypto.  
+
 ---
 
 ## 1\. Core User Story
@@ -57,7 +58,9 @@ Both methods use the provider's hosted checkout page, so card/crypto data never 
 * Crypto → Coinbase Commerce, **USDC only** (no FX slippage — the settled fiat value equals the charge). Create a charge, redirect to Coinbase's hosted page, confirm via the `charge:confirmed` webhook.
 
 The client's pay page shows two buttons. Payment is **project-scoped**: the chosen method's checkout is created lazily when the button is clicked (so the project isn't pinned to one provider up front), charges the project's **current outstanding balance**, and attaches `project_id` as provider metadata so the webhook can resolve which **project** the payment belongs to. The money is applied to the project.  
+
 Payment application is provider-agnostic: every confirmed payment — card or crypto — is recorded in the same `payment` table against the **project** and simply reduces the project's balance (§4). There is no per-invoice application, no allocation, and no status recompute. Both card and crypto payments just sum into the project balance. A future provider is one more webhook adapter feeding the same logic.  
+
 ---
 
 ## 3\. Invoice Status Model
@@ -71,6 +74,7 @@ Payment application is provider-agnostic: every confirmed payment — card or cr
 | `sent` | Emailed to client; counts toward the project balance |
 
 The only transition is `created → sent`, set by `POST /send-invoice` (body `{invoiceId}`). **Payments never change invoice status** — there is no `partially_paid` or `paid`. An invoice has no dollar balance of its own. Whether a client owes money is a property of the **project**, expressed as the project balance (§4), not of any single invoice. A `sent` invoice's computed total contributes to the project balance; a `created` (draft) invoice contributes nothing until it is sent. **Invoices remain editable by the freelancer at any time, including after `sent` and even after payments have been recorded** — see §4. Editing a `sent` invoice changes its computed total and therefore the project balance; updating it automatically re-sends the corrected invoice to the client.  
+
 ---
 
 ## 4\. Data Model
@@ -166,6 +170,7 @@ Payment-applied logic (provider-agnostic). On either provider's webhook → veri
 > **Concurrency.** Because a payment is a plain idempotent insert and the balance is computed on read (never stored), two webhooks for the same project need no serialization — there is no shared mutable total to protect. The `UNIQUE (provider_event_id)` constraint alone guarantees exactly-once ingest under replays and races.  
 
 Cardinality: freelancer 1—N client, client 1—N project, project 1—N invoice, **project 1—N payment**. A payment belongs to a project. Each client belongs to exactly one freelancer; each project to exactly one client; each invoice to exactly one project. Line items live inside the invoice as JSONB; payments carry no inline allocation.  
+
 ---
 
 ## 5\. API Surface (OpenAPI)
@@ -193,7 +198,8 @@ Cardinality: freelancer 1—N client, client 1—N project, project 1—N invoic
 
 **Path-parameter convention:** a path parameter only ever appears at the **end** of the URL (`/get-invoice/{id}`, `/get-project/{id}`). Anything that would otherwise be a mid-path segment is instead a query parameter (`?clientId=`, `?projectId=`) for GETs or a field in the POST body (`{invoiceId}` for `/send-invoice` and `/checkout`). No endpoint has a parameter in the middle of its path.  
 The freelancer `GET` list endpoints are implicitly scoped to the calling freelancer (derived from the API key), so a freelancer only sees their own clients, projects, invoices, and payments. The optional `clientId`/`projectId` filters narrow within that scope. The two **client-portal** endpoints (`/get-projects-for-client`, `/get-project-for-client/{id}`) are scoped to the calling **client** via the *client* API key — a client sees only its own projects, and `/get-project-for-client/{id}` returns 404 if the project belongs to a different client. List endpoints return the full set — there is **no pagination**, by design (not now or later).  
-Both webhook routes verify the provider's signature header, are idempotent, resolve the **project** via `project_id` in provider metadata, and return 200 fast. `/send-invoice` emails a link to the project pay page; the actual checkout is created on demand by `/checkout` when the client picks a method. `/checkout` and `GET /get-pay-summary/{id}` are public (no api-key), so the pay page works without a credential. The public summary exposes only the project name and amount owed — not the full ledger, which is freelancer-scoped on `/get-project/{id}`.  
+Both webhook routes verify the provider's signature header, are idempotent, resolve the **project** via `project_id` in provider metadata, and return 200 fast. `/send-invoice` emails a link to the project pay page; the actual checkout is created on demand by `/checkout` when the client picks a method. `/checkout` and `GET /get-pay-summary/{id}` are public (no api-key), so the pay page works without a credential. The public summary exposes only the project name and amount owed — not the full ledger, which is freelancer-scoped on `/get-project/{id}`.
+
 ---
 
 ## 6\. Component Architecture
@@ -265,6 +271,7 @@ Rate metrics on Lambda: "messages per second" is computed in the metrics backend
 ### Testing observability
 
 A test can register an in-memory span exporter to assert that the webhook handler emits the expected spans and increments `payments.processed`.  
+
 ---
 
 ## 8\. CI/CD — How Auto-Deploy Works
@@ -311,6 +318,7 @@ With the proxy integration, API Gateway is a thin front door: one catch-all rout
 * Watch the database: freezing code doesn't freeze the shared schema. Contract-shaped breaks are handled by the version split; schema-breaking changes still require expand/contract migrations (ADR-002).
 
 Secrets (documented in README): AWS role ARN, Stripe secret key \+ webhook signing secret, Coinbase Commerce API key \+ webhook shared secret, SES-verified domain, DB connection params, and the Lightsail SSH host \+ deploy key used to publish the frontend bundle.  
+
 ---
 
 ## 9\. Deliverables Checklist

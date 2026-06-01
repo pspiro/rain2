@@ -32,13 +32,13 @@ servers:
     description: Production (custom-domain base path maps to the API Gateway stage)
 
 tags:
-  - name: Freelancers
   - name: Clients
   - name: Projects
   - name: Invoices
   - name: Payments
-  - name: Client Portal
+  - name: For use by clients
   - name: Webhooks
+  - name: Misc
 
 security:
   - ApiKeyAuth: []
@@ -46,7 +46,7 @@ security:
 paths:
   /create-freelancer:
     post:
-      tags: [Freelancers]
+      tags: [Misc]
       operationId: createFreelancer
       summary: Create a freelancer (returns a one-time API key)
       description: >-
@@ -164,7 +164,7 @@ paths:
 
   /get-pay-summary/{id}:
     get:
-      tags: [Projects]
+      tags: [For use by clients]
       operationId: getPaySummary
       security: []
       summary: Public pay-page summary — project name and amount owed only
@@ -184,7 +184,7 @@ paths:
 
   /get-projects-for-client:
     get:
-      tags: [Client Portal]
+      tags: [For use by clients]
       operationId: listProjectsForClient
       summary: List the calling client's projects (id + name)
       description: >
@@ -203,7 +203,7 @@ paths:
 
   /get-project-for-client/{id}:
     get:
-      tags: [Client Portal]
+      tags: [For use by clients]
       operationId: getProjectForClient
       summary: Get one of the calling client's projects with full invoices and payments
       description: >
@@ -344,7 +344,7 @@ paths:
 
   /checkout:
     post:
-      tags: [Payments]
+      tags: [For use by clients]
       operationId: createCheckout
       security: []
       summary: Create a hosted checkout for a project (client pay page)

@@ -1,12 +1,17 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SESClient, SendEmailCommand } from '@aws-sdk/client-ses';
+import { MetricsService } from '../../telemetry/metrics.service';
+import { withSpan } from '../../telemetry/with-span';
 import type { AppConfiguration } from '../../config/configuration';
+
+type MailKind = 'invoice_link' | 'payment_received' | 'client_receipt';
 
 interface Mail {
   to: string;
   subject: string;
   body: string;
+  kind: MailKind;
 }
 
 /**
@@ -24,7 +29,10 @@ export class EmailService {
   private readonly from: string;
   private readonly devMode: boolean;
 
-  constructor(private readonly config: ConfigService<AppConfiguration, true>) {
+  constructor(
+    private readonly config: ConfigService<AppConfiguration, true>,
+    private readonly metrics: MetricsService,
+  ) {
     this.from = this.config.get('sesFromEmail', { infer: true });
     this.devMode = this.config.get('devMode', { infer: true });
     if (!this.devMode) {
@@ -34,19 +42,38 @@ export class EmailService {
 
   private async send(mail: Mail): Promise<void> {
     if (this.devMode || !this.ses) {
-      this.logger.log(`[DEV EMAIL] to=${mail.to} subject="${mail.subject}"\n${mail.body}`);
+      this.logger.log(`[DEV EMAIL] kind=${mail.kind} to=${mail.to} subject="${mail.subject}"\n${mail.body}`);
+      this.metrics.emailsSent.add(1, { kind: mail.kind, mode: 'dev' });
       return;
     }
-    await this.ses.send(
-      new SendEmailCommand({
-        Source: this.from,
-        Destination: { ToAddresses: [mail.to] },
-        Message: {
-          Subject: { Data: mail.subject },
-          Body: { Text: { Data: mail.body } },
-        },
-      }),
-    );
+    try {
+      await withSpan(
+        'email.send',
+        () =>
+          this.ses!.send(
+            new SendEmailCommand({
+              Source: this.from,
+              Destination: { ToAddresses: [mail.to] },
+              Message: {
+                Subject: { Data: mail.subject },
+                Body: { Text: { Data: mail.body } },
+              },
+            }),
+          ),
+        { kind: mail.kind },
+      );
+      this.metrics.emailsSent.add(1, { kind: mail.kind });
+      this.logger.log(`Sent ${mail.kind} email to ${mail.to}`);
+    } catch (err) {
+      // Count + log, then rethrow so callers apply their own best-effort policy
+      // (invoice send blocks on it; payment notifications swallow it).
+      this.metrics.emailsFailed.add(1, { kind: mail.kind });
+      this.logger.error(
+        `Failed to send ${mail.kind} email to ${mail.to}`,
+        err instanceof Error ? err.stack : String(err),
+      );
+      throw err;
+    }
   }
 
   private money(n: number): string {
@@ -59,6 +86,7 @@ export class EmailService {
   ): Promise<void> {
     await this.send({
       to,
+      kind: 'invoice_link',
       subject: `Invoice for ${args.projectName}`,
       body:
         `You have a new invoice for "${args.projectName}" totalling ${this.money(args.total)}.\n\n` +
@@ -72,6 +100,7 @@ export class EmailService {
   ): Promise<void> {
     await this.send({
       to,
+      kind: 'payment_received',
       subject: `Payment received — ${args.projectName}`,
       body:
         `A payment of ${this.money(args.amount)} was received for "${args.projectName}".\n` +
@@ -85,6 +114,7 @@ export class EmailService {
   ): Promise<void> {
     await this.send({
       to,
+      kind: 'client_receipt',
       subject: `Payment received — ${args.projectName}`,
       body:
         `Thank you. We received your payment of ${this.money(args.amount)} for "${args.projectName}".\n` +

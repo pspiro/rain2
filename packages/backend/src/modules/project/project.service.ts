@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { Invoice as PInvoice, Payment as PPayment, Project as PProject } from '@prisma/client';
 import type {
   Project,
@@ -11,9 +11,12 @@ import { fromCents } from '@rain2/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { toProjectDto, toInvoiceDto, toPaymentDto } from '../../common/mappers';
 import { buildLedger, computeBalanceCents } from '../../common/ledger';
+import { withSpan } from '../../telemetry/with-span';
 
 @Injectable()
 export class ProjectService {
+  private readonly logger = new Logger(ProjectService.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
   // -- helpers --------------------------------------------------------------
@@ -38,7 +41,10 @@ export class ProjectService {
   /** Project owned by this freelancer, or 404. */
   private async ownedByFreelancer(freelancerId: string, id: string): Promise<PProject> {
     const project = await this.prisma.project.findFirst({ where: { id, freelancerId } });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) {
+      this.logger.warn(`Project ${id} not found for freelancer ${freelancerId}`);
+      throw new NotFoundException('Project not found');
+    }
     return project;
   }
 
@@ -55,24 +61,36 @@ export class ProjectService {
       notToExceedAmount?: number;
     },
   ): Promise<Project> {
-    // The client must belong to the calling freelancer.
-    const client = await this.prisma.client.findFirst({
-      where: { id: input.clientId, freelancerId },
-    });
-    if (!client) throw new NotFoundException('Client not found');
+    return withSpan(
+      'project.create',
+      async () => {
+        // The client must belong to the calling freelancer.
+        const client = await this.prisma.client.findFirst({
+          where: { id: input.clientId, freelancerId },
+        });
+        if (!client) {
+          this.logger.warn(
+            `create-project: client ${input.clientId} not found for freelancer ${freelancerId}`,
+          );
+          throw new NotFoundException('Client not found');
+        }
 
-    const row = await this.prisma.project.create({
-      data: {
-        freelancerId,
-        clientId: input.clientId,
-        name: input.name,
-        description: input.description ?? null,
-        dateStarted: input.dateStarted ? new Date(input.dateStarted) : null,
-        estimatedAmount: input.estimatedAmount ?? null,
-        notToExceedAmount: input.notToExceedAmount ?? null,
+        const row = await this.prisma.project.create({
+          data: {
+            freelancerId,
+            clientId: input.clientId,
+            name: input.name,
+            description: input.description ?? null,
+            dateStarted: input.dateStarted ? new Date(input.dateStarted) : null,
+            estimatedAmount: input.estimatedAmount ?? null,
+            notToExceedAmount: input.notToExceedAmount ?? null,
+          },
+        });
+        this.logger.log(`Project created: ${row.id} (client ${input.clientId})`);
+        return toProjectDto(row, 0);
       },
-    });
-    return toProjectDto(row, 0);
+      { freelancerId, clientId: input.clientId },
+    );
   }
 
   async listForFreelancer(freelancerId: string, clientId?: string): Promise<Project[]> {
@@ -109,10 +127,19 @@ export class ProjectService {
   // -- public pay page ------------------------------------------------------
 
   async getPaySummary(id: string): Promise<ProjectPaySummary> {
-    const project = await this.prisma.project.findUnique({ where: { id } });
-    if (!project) throw new NotFoundException('Project not found');
-    const balanceCents = await this.getBalanceCents(id);
-    return { id: project.id, name: project.name, amountOwed: fromCents(balanceCents) };
+    return withSpan(
+      'project.getPaySummary',
+      async () => {
+        const project = await this.prisma.project.findUnique({ where: { id } });
+        if (!project) {
+          this.logger.warn(`get-pay-summary: project ${id} not found`);
+          throw new NotFoundException('Project not found');
+        }
+        const balanceCents = await this.getBalanceCents(id);
+        return { id: project.id, name: project.name, amountOwed: fromCents(balanceCents) };
+      },
+      { projectId: id },
+    );
   }
 
   // -- client portal --------------------------------------------------------

@@ -29,6 +29,10 @@ openapi.generated.json
 *.log
 npm-debug.log*
 
+# local-run process output redirects (backend/frontend stdout+stderr)
+*.out
+*.err
+
 # os
 .DS_Store
 Thumbs.db

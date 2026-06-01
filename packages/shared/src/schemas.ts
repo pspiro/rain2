@@ -32,14 +32,19 @@ export const UuidSchema = z.string().uuid();
 export const InvoiceStatusSchema = z.enum(['created', 'sent']);
 export type InvoiceStatus = z.infer<typeof InvoiceStatusSchema>;
 
-export const PaymentProviderSchema = z.enum(['stripe', 'coinbase']);
+// 'manual' = a payment the freelancer recorded by hand (made offline, outside
+// Stripe/Coinbase). It still credits the project balance like any other payment.
+export const PaymentProviderSchema = z.enum(['stripe', 'coinbase', 'manual']);
 export type PaymentProvider = z.infer<typeof PaymentProviderSchema>;
 
-export const PaymentMethodSchema = z.enum(['card', 'crypto']);
+export const PaymentMethodSchema = z.enum(['card', 'crypto', 'manual']);
 export type PaymentMethod = z.infer<typeof PaymentMethodSchema>;
 
-/** Checkout method chosen by the client on the pay page. */
-export const CheckoutMethodSchema = PaymentMethodSchema;
+/**
+ * Checkout method chosen by the client on the pay page. Only the online methods —
+ * 'manual' is never a client checkout choice (it's freelancer-entered).
+ */
+export const CheckoutMethodSchema = z.enum(['card', 'crypto']);
 export type CheckoutMethod = z.infer<typeof CheckoutMethodSchema>;
 
 // ---------------------------------------------------------------------------
@@ -220,9 +225,23 @@ export type SendInvoiceRequest = z.infer<typeof SendInvoiceRequestSchema>;
 
 export const CheckoutRequestSchema = z.object({
   projectId: UuidSchema,
-  method: PaymentMethodSchema,
+  method: CheckoutMethodSchema,
 });
 export type CheckoutRequest = z.infer<typeof CheckoutRequestSchema>;
+
+/**
+ * Freelancer records a payment made offline (cash, bank transfer, etc.) against a
+ * project. It credits the project balance exactly like a Stripe/Coinbase payment.
+ */
+export const CreatePaymentRequestSchema = z.object({
+  projectId: UuidSchema,
+  amount: z.number().positive(),
+  /** Defaults to 'manual' on the server. */
+  method: PaymentMethodSchema.optional(),
+  /** Date the payment was received (YYYY-MM-DD). Defaults to now. */
+  receivedAt: DateOnlySchema.optional(),
+});
+export type CreatePaymentRequest = z.infer<typeof CreatePaymentRequestSchema>;
 
 export const CheckoutResponseSchema = z.object({
   provider: PaymentProviderSchema,

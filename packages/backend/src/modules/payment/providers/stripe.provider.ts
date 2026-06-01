@@ -53,19 +53,29 @@ export class StripeProvider implements PaymentProviderPort {
 
   parseWebhook(rawBody: string, signature: string | undefined): ParsedPayment | null {
     if (!verifyStripeSignature(rawBody, signature, this.webhookSecret)) {
+      this.logger.warn('Rejected Stripe webhook: invalid signature');
       throw new BadRequestException('Invalid Stripe signature');
     }
-    const event = JSON.parse(rawBody) as {
-      type?: string;
-      data?: { object?: Record<string, unknown> };
-    };
+    let event: { type?: string; data?: { object?: Record<string, unknown> } };
+    try {
+      event = JSON.parse(rawBody);
+    } catch {
+      // Authenticated but unparseable — nothing to retry; ack and drop.
+      this.logger.error('Stripe webhook passed signature check but body is not valid JSON');
+      return null;
+    }
     if (event.type !== 'checkout.session.completed') return null;
 
     const obj = event.data?.object ?? {};
     const projectId = (obj['metadata'] as Record<string, string> | undefined)?.['project_id'];
     const sessionId = obj['id'] as string | undefined;
     const amountTotal = obj['amount_total'] as number | undefined;
-    if (!projectId || !sessionId || amountTotal == null) return null;
+    if (!projectId || !sessionId || amountTotal == null) {
+      this.logger.warn(
+        `Stripe checkout.session.completed missing fields (projectId/sessionId/amount_total); session=${sessionId ?? 'n/a'}`,
+      );
+      return null;
+    }
 
     return {
       provider: 'stripe',

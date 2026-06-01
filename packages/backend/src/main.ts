@@ -17,6 +17,17 @@ async function bootstrap(): Promise<void> {
     .setTitle('Freelancer Invoicing System API')
     .setVersion('1.0.0')
     .addApiKey({ type: 'apiKey', name: 'x-api-key', in: 'header' }, 'ApiKeyAuth')
+    // Tag order here defines section order in Swagger UI.
+    .addTag('Clients', "A freelancer's clients; mints the client portal key.")
+    .addTag('Projects', 'Projects and the credit-card-style statement (balance + ledger).')
+    .addTag('Invoices', 'Create, list, send (created → sent), and edit invoices.')
+    .addTag('Payments', 'Record manual payments and read payments (freelancer-scoped).')
+    .addTag(
+      'For use by clients',
+      "Endpoints the client calls: the public pay page (get-pay-summary, checkout) and the client portal scoped to that client's own projects.",
+    )
+    .addTag('Webhooks', 'Signature-verified provider callbacks (Stripe, Coinbase).')
+    .addTag('Misc', 'Freelancer sign-up (create-freelancer, public) and the liveness probe.')
     .build();
   const document = SwaggerModule.createDocument(app, docConfig);
   SwaggerModule.setup('docs', app, document);

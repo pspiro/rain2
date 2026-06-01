@@ -24,7 +24,7 @@ workspace "Freelancer Invoicing System" "C4 model for an invoicing system where 
                 customDomain = component "SSL Termination" "api.rain-spiro-demo.click, served via an ACM certificate and a base-path mapping to the stage." "API Gateway custom domain"
             }
 
-            apiApp = container "API Application" "All invoicing, project, payment and webhook logic; runs the whole NestJS app in one function." "NestJS on AWS Lambda (provisioned concurrency = 1)" {
+            apiApp = container "API - Lambda" "All invoicing, project, payment and webhook logic; runs the whole NestJS app in one function." "NestJS on AWS Lambda (provisioned concurrency = 1)" {
                 clientsModule      = component "Clients Module" "Manage clients; generate and hash one-time API keys." "NestJS controller + service"
                 projectsModule     = component "Projects Module" "Ties all project elements together; exposes project balance + ledger." "NestJS controller + service"
                 invoicesModule     = component "Invoices Module" "Create, update, and send invoices." "NestJS controller + service"
@@ -40,7 +40,7 @@ workspace "Freelancer Invoicing System" "C4 model for an invoicing system where 
             database = container "Database" "Project-ledger schema (Aurora Serverless v2 via RDS Proxy): five tables; balances are computed, never stored. Double-click for the tables + foreign keys." "PostgreSQL — Aurora Serverless v2, via RDS Proxy" "Database" {
                 freelancerTbl = component "freelancer" "Columns: id (uuid PK); name (text); email (text, UNIQUE across system); api_key_hash (text, SHA-256 of the one-time API key); created_at (timestamptz)." "PostgreSQL table"
                 clientTbl     = component "client" "Columns: id (uuid PK); freelancer_id (uuid FK -> freelancer, NOT NULL); name (text); email (text, UNIQUE across system); api_key_hash (text); created_at (timestamptz)." "PostgreSQL table"
-                projectTbl    = component "project" "Columns: id (uuid PK); freelancer_id (uuid FK -> freelancer); client_id (uuid FK -> client); name (text); description (text); date_started (date, display only); estimated_amount, not_to_exceed_amount (numeric, display only - NTE not enforced); created_at (timestamptz)." "PostgreSQL table"
+                projectTbl    = component "project" "Columns: id ; freelancer_id (FK -> freelancer); client_id (uuid FK -> client); name, description, date_started; estimated_amount, not_to_exceed_amount (numeric); created_at (timestamptz)." "PostgreSQL table"
                 invoiceTbl    = component "invoice" "Columns: id (uuid PK); project_id (uuid FK -> project, NOT NULL - the only owner link); status (created|sent); invoice_date (date); tax_rate (numeric NOT NULL DEFAULT 0); line_items (jsonb, >= 1 of {date,description,hours,rate}); created_at, updated_at (timestamptz)." "PostgreSQL table"
                 paymentTbl    = component "payment" "Columns: id (uuid PK); project_id (uuid FK -> project, NOT NULL); provider (stripe|coinbase); method (card|crypto); amount (numeric); currency (USD); provider_event_id (text, UNIQUE - idempotency key); tx_hash (text, nullable, crypto only); received_at (timestamptz)." "PostgreSQL table"
 
@@ -170,7 +170,7 @@ workspace "Freelancer Invoicing System" "C4 model for an invoicing system where 
             webhooksController -> paymentsModule "Verifies signature; resolves project from provider metadata"
             paymentsModule -> persistence "Idempotent insert of payment against project_id (dedupe on provider_event_id)"
             paymentsModule -> ses "Sends payment-received email to the freelancer and a receipt to the client"
-            autolayout lr
+            autolayout rl
         }
 
         dynamic apiApp "CryptoPaymentConfirmation" "How a confirmed crypto payment (Coinbase Commerce) is applied to the project — symmetric to the card path." {

@@ -18,6 +18,7 @@ export function Dashboard(): JSX.Element {
   // project form
   const [pClientId, setPClientId] = useState('');
   const [pName, setPName] = useState('');
+  const [pDescription, setPDescription] = useState('');
   const [pNte, setPNte] = useState('');
 
   async function refresh(): Promise<void> {
@@ -52,9 +53,11 @@ export function Dashboard(): JSX.Element {
       await api.createProject({
         clientId: pClientId,
         name: pName,
+        description: pDescription.trim() || undefined,
         notToExceedAmount: pNte ? Number(pNte) : undefined,
       });
       setPName('');
+      setPDescription('');
       setPNte('');
       await refresh();
     } catch (e) {
@@ -108,6 +111,7 @@ export function Dashboard(): JSX.Element {
             </select>
           </div>
           <div style={{ flex: 1 }}><label>Project name</label><input value={pName} onChange={(e) => setPName(e.target.value)} /></div>
+          <div style={{ flex: 2 }}><label>Description (optional)</label><input value={pDescription} onChange={(e) => setPDescription(e.target.value)} /></div>
           <div style={{ flex: 1 }}><label>Not-to-exceed (optional)</label><input value={pNte} onChange={(e) => setPNte(e.target.value)} /></div>
           <button onClick={addProject} disabled={!pClientId || !pName}>Create</button>
         </div>

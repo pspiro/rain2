@@ -4,16 +4,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current State
 
-**This is a greenfield repo: only design artifacts exist, no code has been written yet.** When you scaffold or implement, follow the build order in `system-design.md` §10 (Phase 0 → Phase 9).
+**The system is fully implemented and verified locally (not deployed).** All four packages build; backend typechecks strict, unit + component tests pass against a real DB. Nothing has been committed yet — the working tree holds the build for review. CDK is written and `synth`s but has never been `deploy`ed (no AWS calls made). When extending, the spec is still the contract: keep code, `openapi.yaml`, and `workspace.dsl` reconciled to the project-ledger model.
 
 The repo is also an Obsidian vault (`.obsidian/` holds editor config, not project config — ignore it).
 
-### Files in the repo (all design, no code yet)
+### Authoritative documents (read before changing behavior)
 
-- `system-design.md` — **the source of truth.** Full spec: requirements, architecture, data model, API surface, build order, ADRs. Read it before doing anything.
-- `openapi.yaml` — OpenAPI 3 spec for the API. Reconciled to the project-ledger model.
-- `workspace.dsl` — C4 model (Structurizr DSL): context, container, component, dynamic, and deployment views. Reconciled to the project-ledger model. (`workspace.json` is the generated Structurizr export — a build artifact, not hand-edited.)
-- `concerns.md` — a living spec-review log: open questions and accepted risks, tagged by severity (M#/C#/N#). **Resolved items are deleted as decisions land**, so numbering gaps are intentional. Check it before changing the spec — open items (e.g. M7 double-payment guard, C12 money-as-`double`) are unsettled, not oversights.
+- `system-design.md` — **the source of truth.** Full spec: requirements, architecture, data model, API surface, build order, ADRs.
+- `openapi.yaml` — OpenAPI 3 contract. **Generated from the NestJS code** (`pnpm --filter @rain2/backend generate:openapi`); CI gates breaking changes with `oasdiff`. Don't hand-edit drift — regenerate.
+- `workspace.dsl` — C4 model (Structurizr DSL). (`workspace.json` is the generated export — a build artifact, not hand-edited.)
+- `concerns.md` — living spec-review log of open questions/accepted risks, tagged by severity (M#/C#/N#). **Resolved items are deleted as decisions land**, so numbering gaps are intentional. Open items (e.g. M7 double-payment guard, C12 money-as-`double`) are unsettled, not oversights.
+- `IMPLEMENTATION_NOTES.md` — judgement calls made during the build that still need Peter's sign-off (e.g. M7 left unguarded, money done in integer cents internally per C12, 422 on settled `/checkout`, invoice table normalized but API contract unchanged). Check here before "fixing" something that looks deliberate.
 
 ### The payment model (read this once — it's the thing most easily gotten wrong)
 
@@ -23,16 +24,16 @@ The repo is also an Obsidian vault (`.obsidian/` holds editor config, not projec
 
 A freelancer invoicing system: a freelancer creates and emails invoices; clients pay online by card (Stripe Checkout) or crypto (Coinbase Commerce); each payment is recorded against the **project** and lowers the project's balance; the freelancer is emailed when a payment is received, and the client receives a "payment received" receipt. The project presents like a credit-card statement (invoices + payments + balance). Invoices themselves are only `created` or `sent`.
 
-## Planned Architecture
+## Architecture
 
-A **pnpm-workspace TypeScript monorepo** with four packages. One language (TypeScript) across the whole stack:
+A **pnpm-workspace TypeScript monorepo** (`@rain2/*`) with four packages. One language (TypeScript) across the whole stack. **Build `shared` first** — `backend` and `frontend` resolve its types via TS project references (`pnpm build:shared`, or the root `pnpm build` chains them in order).
 
-- `packages/shared/` — **Zod schemas are the single source of truth.** Every request/response DTO is a Zod schema; TS types come from `z.infer`. Both backend and frontend import these. Never define a DTO type twice — derive it.
-- `packages/backend/` — **NestJS app** (Express platform) running as a **single AWS Lambda** behind API Gateway, wrapped via `@codegenie/serverless-express`. Routing happens inside Nest, not API Gateway. Uses `nestjs-zod` to validate requests against shared schemas and auto-generate the OpenAPI spec. Prisma → PostgreSQL (RDS Proxy fronts Postgres to avoid connection exhaustion under Lambda concurrency).
-- `packages/frontend/` — **React + TypeScript** SPA: freelancer dashboard + client pay page. Imports shared schemas for form validation and a typed API client. Built to static files and served by **nginx on Amazon Lightsail** at `rain-spiro-demo.click` (no S3/CloudFront — demo-only, kept light on infra).
-- `packages/infra/` — **AWS CDK (TypeScript)**, one app with **two stacks**. **ApiStack:** API Gateway (proxy integration; api-key auth is a NestJS guard, **not** usage plans), the Nest Lambda with provisioned concurrency = 1, version/alias, RDS Proxy, SES, an **EventBridge Scheduler nightly cron** that invokes the same Lambda for the payment-reconciliation sweep, and — **owned here** — the **Route 53 hosted zone for `rain-spiro-demo.click`**, an **ACM cert**, and the **API Gateway custom domain `api.rain-spiro-demo.click`**. **FrontendStack:** imports the hosted zone from ApiStack and adds the apex `rain-spiro-demo.click` A record → the Lightsail static IP. The nginx/Lightsail host itself is provisioned **outside CDK**; the SPA calls the API cross-origin via **CORS**.
+- `packages/shared/` — **Zod schemas are the single source of truth** (`src/schemas.ts`; `src/money.ts` holds the cents helpers). Every request/response DTO is a Zod schema; TS types come from `z.infer`. Both backend and frontend import these. Never define a DTO type twice — derive it.
+- `packages/backend/` — **NestJS app** (Express platform), one feature module per domain under `src/modules/{freelancer,client,project,invoice,payment,email,health}/` plus cross-cutting `src/auth/`, `src/prisma/`, `src/telemetry/`, `src/common/` (pure logic: `totals.ts`, `ledger.ts`, `invoice-status.ts`, `signatures.ts`, `mappers.ts`). Wiring lives in `src/app.module.ts`: a global `ZodValidationPipe` and a global `ApiKeyGuard`. `src/main.ts` is the local HTTP entry; `src/lambda.ts` wraps the same app via `@codegenie/serverless-express` for AWS. Prisma → PostgreSQL (RDS Proxy in prod). The payment module splits into `checkout.service.ts` (lazy session/charge creation), `webhooks.controller.ts` (signature-verified, idempotent insert), `reconciliation.service.ts` (nightly sweep), and `providers/{stripe,coinbase}.provider.ts`.
+- `packages/frontend/` — **React + TypeScript + Vite** SPA (`react-router-dom`). `src/pages/` holds the freelancer dashboard + invoice/payment screens and the public `PayPage`/`PayComplete`/`Connect`. `src/api.ts` is the typed client (imports shared schemas); `src/auth.ts` holds the API key client-side. Served by nginx on Lightsail in prod; calls the API cross-origin via CORS. **No frontend tests, by design.**
+- `packages/infra/` — **AWS CDK (TypeScript)**, one app (`bin/app.ts`), two stacks (`lib/api-stack.ts`, `lib/frontend-stack.ts`). **ApiStack:** API Gateway (proxy integration; auth is the NestJS guard, **not** usage plans), the Nest Lambda (provisioned concurrency = 1, version/alias), RDS Proxy, SES, an EventBridge nightly cron → same Lambda for reconciliation, the Route 53 hosted zone for `rain-spiro-demo.click`, an ACM cert, and the `api.rain-spiro-demo.click` custom domain. **FrontendStack:** imports the zone and adds the apex A record → the Lightsail static IP. Lambda secrets (`DATABASE_URL`, Stripe/Coinbase) come from SSM params (`/rain/api/*`) set out-of-band. The nginx/Lightsail host is provisioned outside CDK.
 
-Build `shared` first so `backend` and `frontend` resolve its types (use TypeScript project references).
+**Dev mode** (`DEV_MODE=true`, the default in `.env`): SES emails are logged not sent, and Stripe/Coinbase are stubbed (checkout returns a stub URL), so the whole app runs offline. Webhook signature verification still works against the configured secrets. Real providers engage only when `DEV_MODE=false` and creds are set.
 
 ## Critical Invariants (easy to get wrong)
 
@@ -53,15 +54,42 @@ Build `shared` first so `backend` and `frontend` resolve its types (use TypeScri
 
 Five tables — `freelancer`, `client`, `project`, `invoice`, `payment` — detailed in `system-design.md` §4. Cardinality: freelancer 1—N client, client 1—N project, project 1—N invoice, **project 1—N payment**. A payment FKs to `project_id` only. Line items live inline as a JSONB array on `invoice`; payments carry no inline allocation. All freelancer and client emails are unique across the system. API surface is in §5.
 
-## Commands (once scaffolded — none exist yet)
+## Commands
 
-The spec implies these; create them as you build (§8, §10–11):
+Run from the repo root (scripts fan out to packages via pnpm filters). On Windows the backend dev script is flaky — see the note below.
 
-- `pnpm install` then build `shared` before `backend`/`frontend`.
-- Backend tests are the whole suite — there are **no frontend tests by design**. Two layers:
-  - **Unit (Jest):** send transition + invoice update, project-balance math (`Σ sent invoice totals − Σ payments`), key hashing, invoice-total math, Stripe/Coinbase signature verification — pure logic, no I/O.
-  - **Component (Jest + Supertest + Testcontainers PostgreSQL):** every endpoint in-process against `app.getHttpServer()` with a real DB — no Lambda, no AWS.
-- CI (GitHub Actions): test on PR, deploy on push to `main` via CDK + OIDC. The deploy job `needs:` the test jobs, so a failed test blocks deploy. CI also diffs the regenerated OpenAPI spec (e.g. `oasdiff`) — a breaking change fails the build unless the API major version was bumped.
+```bash
+pnpm install
+pnpm build:shared          # ALWAYS build shared first when types are stale
+pnpm build                 # shared → backend → frontend → infra, in order
+pnpm typecheck             # tsc --noEmit across all packages (-r)
+pnpm lint                  # frontend eslint (only package with a lint script)
+
+# Tests (backend only — no frontend tests by design)
+pnpm test                  # unit + component
+pnpm test:unit             # pure logic, no I/O — fast
+pnpm test:component        # every endpoint vs a real DB (Testcontainers; needs Docker), runInBand
+
+# Run a single test
+pnpm --filter @rain2/backend exec jest --config jest.unit.config.cjs totals          # by file/name substring
+pnpm --filter @rain2/backend exec jest --config jest.component.config.cjs -t "webhook"  # by test name
+
+# Database (local Postgres, DB name `rain2`)
+pnpm --filter @rain2/backend prisma:deploy    # apply migrations (prisma/migrations/0001_init is hand-authored, no shadow DB)
+pnpm seed                                      # seed demo data — prints fixed demo API keys (e.g. demo-freelancer-key)
+
+# Local run
+pnpm dev:backend           # NestJS on :3000, Swagger at /docs  (⚠ see note)
+pnpm dev:frontend          # Vite SPA on :5173
+
+# Contract + infra
+pnpm --filter @rain2/backend generate:openapi   # regenerate openapi.yaml from code
+pnpm --filter @rain2/infra synth                # cdk synth (never deployed yet)
+```
+
+> **`pnpm dev:backend` is broken on this machine** (`tsx watch` mis-resolves NestJS DI). To run locally, build and run the compiled output instead: `pnpm --filter @rain2/backend build` then `node packages/backend/dist/main.js`.
+
+CI (`.github/workflows/ci.yml`): tests on every PR; on push to `main`, an `oasdiff` contract gate then `cdk deploy` via GitHub OIDC. The deploy job `needs:` the test jobs, so a failed test blocks deploy, and an unbumped breaking API change fails the `oasdiff` gate.
 
 ## Observability
 

@@ -56,21 +56,30 @@ export class CoinbaseProvider implements PaymentProviderPort {
 
   parseWebhook(rawBody: string, signature: string | undefined): ParsedPayment | null {
     if (!verifyCoinbaseSignature(rawBody, signature, this.webhookSecret)) {
+      this.logger.warn('Rejected Coinbase webhook: invalid signature');
       throw new BadRequestException('Invalid Coinbase signature');
     }
-    const body = JSON.parse(rawBody) as {
-      event?: { type?: string; data?: CoinbaseCharge };
-    };
+    let body: { event?: { type?: string; data?: CoinbaseCharge } };
+    try {
+      body = JSON.parse(rawBody);
+    } catch {
+      this.logger.error('Coinbase webhook passed signature check but body is not valid JSON');
+      return null;
+    }
     if (body.event?.type !== 'charge:confirmed') return null;
     return this.toParsed(body.event.data);
   }
 
   async listRecentPayments(since: Date): Promise<ParsedPayment[]> {
     if (this.devMode || !this.apiKey) return [];
+    this.logger.log(`Listing Coinbase charges since ${since.toISOString()} for reconciliation`);
     const res = await fetch(`${COINBASE_API}/charges`, {
       headers: { 'X-CC-Api-Key': this.apiKey, 'X-CC-Version': '2018-03-22' },
     });
-    if (!res.ok) return [];
+    if (!res.ok) {
+      this.logger.error(`Coinbase list charges failed: ${res.status}`);
+      return [];
+    }
     const json = (await res.json()) as { data?: CoinbaseCharge[] };
     const out: ParsedPayment[] = [];
     for (const charge of json.data ?? []) {
