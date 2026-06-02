@@ -28,7 +28,7 @@ export const API_SUBDOMAIN = `api.${DOMAIN_NAME}`;
  */
 export class ApiStack extends Stack {
   /** Exported for FrontendStack (apex A record). */
-  public readonly hostedZone: route53.IHostedZone;
+  public readonly hostedZone: route53.IPublicHostedZone;
 
   constructor(scope: Construct, id: string, props?: StackProps) {
     super(scope, id, props);
@@ -61,15 +61,25 @@ export class ApiStack extends Stack {
     // --- The Nest Lambda ---------------------------------------------------
     const fn = new lambda.Function(this, 'ApiFn', {
       runtime: lambda.Runtime.NODEJS_20_X,
-      handler: 'lambda.handler',
-      // CI bundles backend (esbuild + Prisma engine) into dist (§8 Phase 6).
-      code: lambda.Code.fromAsset(path.resolve(__dirname, '../../backend/dist')),
+      handler: 'dist/lambda.handler',
+      // Self-contained Lambda asset assembled by scripts/build-lambda-asset
+      // (compiled dist + production node_modules + Prisma Linux engine + the
+      // init migration SQL). Plain `dist` is not deployable on its own.
+      code: lambda.Code.fromAsset(path.resolve(__dirname, '../../backend/lambda-pkg')),
       vpc,
       memorySize: 1024,
       timeout: Duration.seconds(30),
       environment: {
+        // Bump this when an SSM-backed env value changes so CDK publishes a new
+        // immutable Lambda version and moves the `live` alias onto it — the
+        // version snapshots env at publish time, and an unresolved SSM token
+        // alone won't change currentVersion's hash.
+        CONFIG_REV: '2',
         DATABASE_URL: param('/rain/api/database-url'),
-        DEV_MODE: 'false',
+        // Demo deploy: providers (Stripe/Coinbase) and SES are stubbed/logged so
+        // no real charges or emails fire. The DB is still real. Flip to 'false'
+        // and supply real provider creds in SSM to go live.
+        DEV_MODE: 'true',
         APP_BASE_URL: `https://${DOMAIN_NAME}`,
         API_BASE_URL: `https://${API_SUBDOMAIN}`,
         CORS_ORIGIN: `https://${DOMAIN_NAME}`,
@@ -83,7 +93,7 @@ export class ApiStack extends Stack {
 
     proxy.grantConnect(fn);
     dbCluster.secret?.grantRead(fn);
-    fn.connections.allowToDefaultPort(proxy);
+    fn.connections.allowTo(proxy, ec2.Port.tcp(5432), 'Lambda to RDS Proxy (Postgres)');
 
     // Optional ADOT layer for in-process OTEL collector (§7). ARN via context.
     const adotArn = this.node.tryGetContext('adotLayerArn') as string | undefined;
@@ -110,11 +120,20 @@ export class ApiStack extends Stack {
     });
 
     // --- DNS, cert, custom domain -----------------------------------------
-    this.hostedZone = new route53.PublicHostedZone(this, 'Zone', { zoneName: DOMAIN_NAME });
+    // The zone for rain-spiro-demo.click already exists and the registrar is
+    // already delegated to it, so import it rather than creating a new one (a
+    // new zone would mint un-delegated nameservers and ACM validation would
+    // never resolve). Records (cert validation, api A, SES DKIM) are still
+    // added to the imported zone.
+    const zone = route53.PublicHostedZone.fromPublicHostedZoneAttributes(this, 'Zone', {
+      hostedZoneId: 'Z0397286CMVHNVWOXQX9',
+      zoneName: DOMAIN_NAME,
+    });
+    this.hostedZone = zone;
 
     const cert = new acm.Certificate(this, 'ApiCert', {
       domainName: API_SUBDOMAIN,
-      validation: acm.CertificateValidation.fromDns(this.hostedZone),
+      validation: acm.CertificateValidation.fromDns(zone),
     });
 
     const domain = new apigateway.DomainName(this, 'ApiDomain', {

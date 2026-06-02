@@ -2,7 +2,10 @@
 // Money is numeric(18,2) (Prisma Decimal). All PKs are uuid (gen_random_uuid()).
 
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  // "native" for local dev (Windows); rhel-openssl-3.0.x is the AWS Lambda
+  // nodejs20.x runtime (Amazon Linux 2023) engine, needed for the deployed app.
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {

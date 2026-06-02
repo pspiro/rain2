@@ -99,3 +99,66 @@ changed, per request) — minor remaining asymmetry, flagged for awareness.
   Stripe webhook idempotent on replay; bad sig → 400; settled → 422 on checkout.
 - **OpenAPI** regenerates from code; **CDK** `synth` emits both stack templates.
 - **Not deployed** (per instruction). Nothing committed — working tree left for review.
+
+## First AWS deployment — done 2026-06-01 (supersedes note #9)
+
+The system is now **deployed and verified live** in account `770351143817` / `us-east-1`.
+Frontend: `https://rain-spiro-demo.click`. API: `https://api.rain-spiro-demo.click/v1`.
+The build was never deploy-ready as-written; the following changes were needed.
+None are committed yet — review before pushing.
+
+**Code/config changes made to deploy:**
+1. **Prisma Linux engine.** Added `binaryTargets = ["native", "rhel-openssl-3.0.x"]`
+   to `schema.prisma` — the Lambda (nodejs20 / AL2023) needs the rhel engine; the
+   local build only produced the Windows one.
+2. **Deployable Lambda asset.** `tsc` `dist/` is not deployable (no node_modules,
+   no engine). Added `packages/backend/scripts/build-lambda-asset.sh`, which builds
+   a self-contained, symlink-free package at `packages/backend/lambda-pkg/`
+   (flat/hoisted prod node_modules + materialized `.prisma` Linux engine + the init
+   migration SQL) and **prunes to stay under Lambda's 250 MB unzipped limit** (drops
+   the Prisma CLI, `@types`, `swagger-ui-dist`, and all `*.d.ts`/`*.md`/`*.map`).
+   Unzipped 310 MB → 117.5 MB. `ApiStack` now points `Code.fromAsset` at `lambda-pkg`
+   and the handler is `dist/lambda.handler`.
+3. **Schema migration path.** Aurora sits in a private VPC, unreachable from a dev
+   box. Added a `rain.migrate` branch to `lambda.ts` that applies
+   `prisma/migrations/0001_init/migration.sql` statement-by-statement (idempotent —
+   "already exists" skipped). Run once via `aws lambda invoke --payload
+   '{"source":"rain.migrate"}'`. **Verified:** first run applied 19 statements,
+   re-run skipped 19.
+4. **Hosted zone imported, not created.** Per the deploy decision, `ApiStack` now
+   imports the existing (already-registrar-delegated) public zone
+   `Z0397286CMVHNVWOXQX9` instead of `new PublicHostedZone(...)`. Creating a new zone
+   would mint un-delegated nameservers and ACM validation would hang. `hostedZone`
+   field is now `IPublicHostedZone`.
+5. **`DEV_MODE='true'`** in the Lambda env (was `'false'`) — demo deploy, so
+   Stripe/Coinbase/SES are stubbed. No real provider creds needed; SSM holds
+   placeholders. Flip to `'false'` + real creds to go live.
+6. **SG rule bug fixed.** `fn.connections.allowToDefaultPort(proxy)` throws at synth
+   ("other resource has no default port"); replaced with
+   `allowTo(proxy, ec2.Port.tcp(5432), '...')`. (The description must be ASCII — an
+   earlier Unicode `→` failed the EC2 ingress create and rolled the stack back.)
+7. **`CONFIG_REV` env marker.** Added so CDK publishes a new immutable Lambda version
+   and moves the `live` alias onto it when an **SSM-backed** env value changes. Without
+   it, the unresolved SSM token doesn't change `currentVersion`'s hash, so the alias
+   kept serving the first version (which had snapshotted the placeholder
+   `DATABASE_URL=localhost`). **Bump `CONFIG_REV` whenever `/rain/api/*` values change.**
+
+**Out-of-band / manual state (not in CDK):**
+- SSM params set by hand: `/rain/api/database-url` (composed from the RDS cluster
+  secret + the RDS Proxy endpoint, `sslmode=require&connection_limit=1`),
+  `/rain/api/{stripe,coinbase}-*` (placeholders, DEV_MODE), `/rain/frontend/lightsail-ip`.
+- Frontend published to the pre-existing **Lightsail `raindemo`** box (Ubuntu 24.04,
+  nginx + Let's Encrypt already configured) at `/home/ubuntu/rain-demo/frontend/dist`,
+  built with `VITE_API_BASE_URL=https://api.rain-spiro-demo.click/v1`. The box is not
+  in CDK (by design). SSH key pulled via `aws lightsail download-default-key-pair`.
+- A throwaway **`deploytest@example.com`** freelancer row exists from end-to-end
+  verification (no delete endpoint; harmless on a demo DB).
+
+**Deployment-order gotcha:** a failed first-create rollback gets stuck deleting the
+ACM cert ("in use"); `delete-stack` then succeeds and clears it. Two clean tries hit
+this before the size fix landed.
+
+**Verified live (2026-06-01):** SPA home + deep route 200, www serves, API health
+`{"status":"ok"}`, `create-freelancer` 201 (real Aurora write via RDS Proxy),
+authed `get-clients` 200, missing-key 401, unknown pay-summary 404, CORS allows the
+SPA origin. Both stacks `*_COMPLETE`; `live` alias → Version 2 (PC=1).

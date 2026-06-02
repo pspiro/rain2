@@ -4,7 +4,7 @@
   "documentation" : { },
   "id" : 1,
   "lastModifiedAgent" : "structurizr-ui",
-  "lastModifiedDate" : "2026-06-01T02:10:23Z",
+  "lastModifiedDate" : "2026-06-01T03:13:34Z",
   "model" : {
     "deploymentNodes" : [ {
       "description" : "DNS for rain-spiro-demo.click",
@@ -971,19 +971,19 @@
       },
       "elements" : [ {
         "id" : "10",
-        "x" : 240,
+        "x" : 239,
         "y" : 183
       }, {
         "id" : "11",
-        "x" : 990,
+        "x" : 989,
         "y" : 183
       }, {
         "id" : "12",
-        "x" : 1740,
+        "x" : 1739,
         "y" : 183
       }, {
         "id" : "13",
-        "x" : 2490,
+        "x" : 2489,
         "y" : 183
       } ],
       "externalContainerBoundariesVisible" : false,
@@ -1036,7 +1036,7 @@
     } ],
     "configuration" : {
       "branding" : { },
-      "lastSavedView" : "CardPaymentConfirmation",
+      "lastSavedView" : "ApiGatewayConfig",
       "metadataSymbols" : "SquareBrackets",
       "styles" : {
         "elements" : [ {

@@ -44,6 +44,10 @@ cp packages/frontend/.env.example packages/frontend/.env
 pnpm --filter @rain2/frontend dev                        # SPA on :5173
 ```
 
+> **Windows note:** `start:dev` (tsx watch) can mis-resolve NestJS DI on Windows.
+> If it crashes, run the compiled build instead:
+> `pnpm --filter @rain2/backend build` then `node packages/backend/dist/main.js`.
+
 In **dev mode** (`DEV_MODE=true`, the default) Stripe/Coinbase/SES are stubbed:
 checkout returns a stub URL and emails are logged to the backend console, so the
 whole app runs offline. Webhook signature verification still works against the
@@ -82,4 +86,5 @@ blocks the deploy.
 ## Notes
 
 Open questions and judgement calls made during the build are logged in
-[`IMPLEMENTATION_NOTES.md`](./IMPLEMENTATION_NOTES.md).
+[`IMPLEMENTATION_NOTES.md`](./IMPLEMENTATION_NOTES.md); open spec-review items
+(accepted risks, unsettled concerns) live in [`concerns.md`](./concerns.md).

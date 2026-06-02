@@ -2,8 +2,6 @@
 
 ## 1. Tech Stack / Architecture
 
-**View the [`interactive structurizr architecture diagram.`](http://localhost:8080/workspace/diagrams#SystemContext)**
-
 - **Language** - 
 	- TypeScript end-to-end
 	- Packaging: **pnpm workspace monorepo** with project references
@@ -73,36 +71,34 @@ View the [API with Swagger](http://localhost:3000/docs#/)
 
 NestJS controllers; proxy-integrated through API Gateway. Auth is an app-managed API key in the `x-api-key` header (a NestJS guard, not API Gateway usage plans). Path params appear only at the **end** of a URL.
 
-| Method & path | Auth | Purpose |
-| --- | --- | --- |
-| `POST /create-freelancer` | public | Create a freelancer; returns the API key once. |
-| `POST /create-client` | freelancer | Create a client; returns the client key once. |
-| `GET /get-clients` | freelancer | List the caller's clients. |
-| `POST /create-project` | freelancer | Create a project. |
-| `GET /get-projects` | freelancer | List projects (optional `?clientId=`). |
-| `GET /get-project/{id}` | freelancer | Project + chronological ledger + balance. |
-| `POST /create-invoice` | freelancer | Create an invoice (draft). |
-| `GET /get-invoices` | freelancer | List invoices (`?projectId=` / `?clientId=`). |
-| `GET /get-invoice/{id}` | freelancer | One invoice with line items & totals. |
-| `POST /send-invoice` | freelancer | `created → sent`; emails the pay-page link. |
-| `POST /update-invoice` | freelancer | Edit line items/tax/date; re-sends if already sent. |
-| `POST /create-payment` | freelancer | **Record an offline (manual) payment** - credits the project. |
-| `GET /get-payments` | freelancer | List payments (`?projectId=` / `?clientId=`). |
-| `GET /get-payment/{id}` | freelancer | One payment's detail. |
-| `GET /get-pay-summary/{id}` | public | Pay page: project name + amount owed only. |
-| `POST /checkout` | public | Lazily create a Stripe session / Coinbase charge for the project's balance. |
-| `GET /get-projects-for-client` | client | Client portal: the client's own projects. |
-| `GET /get-project-for-client/{id}` | client | Client portal: one project's invoices + payments. |
-| `POST /webhooks/stripe` | signature | Verify signature → idempotently apply payment. |
-| `POST /webhooks/coinbase` | signature | Verify signature → idempotently apply payment. |
-| `GET /health` | public | Liveness check. |
+| Method & path                      | Auth       | Purpose                                                                     |
+| ---------------------------------- | ---------- | --------------------------------------------------------------------------- |
+| `POST /create-freelancer`          | public     | Create a freelancer; returns the API key once.                              |
+| `POST /create-client`              | freelancer | Create a client; returns the client key once.                               |
+| `GET /get-clients`                 | freelancer | List the caller's clients.                                                  |
+| `POST /create-project`             | freelancer | Create a project.                                                           |
+| `GET /get-projects`                | freelancer | List projects (optional `?clientId=`).                                      |
+| `GET /get-project/{id}`            | freelancer | Project + chronological ledger + balance.                                   |
+| `POST /create-invoice`             | freelancer | Create an invoice (draft).                                                  |
+| `GET /get-invoices`                | freelancer | List invoices (`?projectId=` / `?clientId=`).                               |
+| `GET /get-invoice/{id}`            | freelancer | One invoice with line items & totals.                                       |
+| `POST /send-invoice`               | freelancer | `created → sent`; emails the pay-page link.                                 |
+| `POST /update-invoice`             | freelancer | Edit line items/tax/date; re-sends if already sent.                         |
+| `POST /create-payment`             | freelancer | **Record an offline (manual) payment** - credits the project.               |
+| `GET /get-payments`                | freelancer | List payments (`?projectId=` / `?clientId=`).                               |
+| `GET /get-payment/{id}`            | freelancer | One payment's detail.                                                       |
+| `GET /get-pay-summary/{id}`        | public     | Pay page: project name + amount owed only.                                  |
+| `POST /checkout`                   | public     | Lazily create a Stripe session / Coinbase charge for the project's balance. |
+| `GET /get-projects-for-client`     | client     | Client portal: the client's own projects.                                   |
+| `GET /get-project-for-client/{id}` | client     | Client portal: one project's invoices + payments.                           |
+| `POST /webhooks/stripe`            | signature  | Verify signature → idempotently apply payment.                              |
+| `POST /webhooks/coinbase`          | signature  | Verify signature → idempotently apply payment.                              |
+| `GET /health`                      | public     | Liveness check.                                                             |
 
 The committed contract is in [`openapi.yaml`](./openapi.yaml).
 
 ---
 ## 5. Testing
-
-[Test with Frontend](http://localhost:5173/)
 
 All automated tests live in the **backend** package - there are **no frontend tests by design** (the SPA is a thin client over schema-validated DTOs). The suite has two layers, each with its own Jest config, plus a CI contract gate.
 
